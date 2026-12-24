@@ -1,0 +1,14 @@
+// Tentang: beda BISINDO dan SIBI, cara membaca peraga, dan sumber data.
+import { h, tautan } from '../komponen.js';
+import { SUMBER, ISYARAT } from '../data/katalog.js';
+export function tentang() {
+  const n = (s) => ISYARAT.filter((x) => x.sumber === s).length;
+  const jari = [['jempol', 'Merah', 'jempol'], ['telunjuk', 'Kuning', 'telunjuk'], ['tengah', 'Hijau', 'jari tengah'], ['manis', 'Biru', 'jari manis'], ['kelingking', 'Ungu', 'kelingking']];
+  const el = h('div.halaman.tengah.tentang', {}, h('header.kepala-hal', {}, h('div.wadah', {}, h('h1.judul-besar', { tabindex: '-1' }, 'Tentang Jemari'), h('p.pengantar', {}, 'Jemari membantu pemula mengenal bahasa isyarat di Indonesia lewat peraga kartun yang bisa diputar, diperlambat, dan dilihat dari samping.'))),
+    h('div.wadah.artikel', {},
+      h('h2.judul', {}, 'BISINDO dan SIBI'), h('p', {}, h('strong', {}, 'BISINDO'), ' (Bahasa Isyarat Indonesia) tumbuh dari percakapan sehari-hari komunitas Tuli. Urutan katanya punya kebiasaan sendiri, ekspresi wajah ikut membentuk makna, dan tiap daerah punya ragamnya.'), h('p', {}, h('strong', {}, 'SIBI'), ' (Sistem Isyarat Bahasa Indonesia) disusun untuk pendidikan. Susunannya mengikuti bahasa Indonesia, termasuk awalan dan akhiran, dan banyak kosakatanya memakai abjad satu tangan.'), h('p', {}, 'Kalau kamu ingin mengobrol dengan teman Tuli, mulai dari BISINDO. Kalau kamu mengajar atau bersekolah di tempat yang memakai SIBI, pelajari juga jalurnya di tangan kiri.'),
+      h('h2.judul', {}, 'Cara membaca peraga'), h('p', {}, 'Ujung jari peraga diberi warna supaya kamu tahu jari mana yang bergerak.'), h('ul.legenda', {}, jari.map(([k, w, nm]) => h('li.' + k, {}, h('i', { 'aria-hidden': 'true' }), `${w}: ${nm}`))), h('p', {}, 'Tangan kanan peraga terlihat di sisi kiri layar, seperti saat kamu berhadapan dengan orang. Kalau ingin meniru seperti di cermin, tekan tombol balik kiri dan kanan. Geser gambar untuk melihatnya dari samping.'),
+      h('h2.judul', {}, 'Batas kemampuannya'), h('p', {}, 'Animasi ini disusun dari rekaman, foto, dan uraian yang tersedia terbuka, lalu disederhanakan. Belum ada penutur Tuli yang memeriksanya, dan ragam di daerahmu bisa berbeda. Anggap Jemari sebagai pengantar, lalu belajarlah langsung dari teman Tuli atau komunitas seperti Gerkatin dan Pusbisindo.'), h('p', {}, 'Tuli dengan huruf T besar dipakai untuk menyebut identitas budaya, bukan kekurangan.'),
+      h('h2.judul', {}, 'Sumber gerak'), h('ul.sumber', {}, Object.entries(SUMBER).filter(([k]) => n(k)).map(([k, s]) => h('li', {}, h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.nama), h('span', {}, `${s.ket}. ${n(k)} isyarat. Lisensi: ${s.lisensi}.`)))), h('p.soal__bantu', {}, 'Rekaman aslinya tidak disertakan di situs ini. Situs ini dibuat untuk belajar dan tidak dijual.'), h('div.baris-tombol', {}, tautan('Mulai belajar', '#/', 'tombol'))));
+  return { el, judul: 'Tentang', lepas() {} };
+}
