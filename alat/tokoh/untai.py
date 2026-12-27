@@ -3,7 +3,6 @@ from pahat import *
 from scipy.interpolate import CubicSpline
 KC = np.array([0, 21., -1.]); KR = np.array([15.0, 14.0, 14.0])          # pusat dan jari-jari kulit kepala
 def arah(az, el): a, e = math.radians(az), math.radians(el); return np.array([math.cos(e)*math.sin(a), math.sin(e), math.cos(e)*math.cos(a)])
-def pt(az, el, k=1.): return KC+k*KR*arah(az, el)
 def busur(d0, d1, u):
     """Interpolasi bola antara dua arah"""
     d0, d1 = lnorm(d0), lnorm(d1); w = math.acos(max(-1, min(1, float(d0@d1)))); return d0 if w < 1e-4 else (math.sin((1-u)*w)*d0+math.sin(u*w)*d1)/math.sin(w)
@@ -12,13 +11,13 @@ def kurva(P, m, bezier=False):
     if bezier: C = sum(math.comb(n, i)*((1-u)**(n-i)*u**i)[:, None]*P[i] for i in range(n+1))
     else: s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1)**.7)]; C = CubicSpline(s/s[-1], P, bc_type='natural')(u)
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; s /= s[-1]; q = np.linspace(0, 1, m+1); return np.stack([np.interp(q, s, C[:, i]) for i in range(3)], 1)
-def untai(P, w, t, luar=KC, m=18, k=9, puncak=.35, pangkal=.45, datar=.5, pilin=0., belah=0., runcing=1.0, bezier=False, sudut=0.):
+def untai(P, w, t, luar=KC, m=18, k=9, puncak=.35, pangkal=.45, datar=.5, pilin=0., belah=0., runcing=1.0, bezier=False, sudut=0., tebal0=None):
     """Satu helai. luar: titik pusat atau vektor arah-luar per titik; pilin: puntiran (derajat); belah: alur di tengah. Hasil: V, T, N, S"""
     C = kurva(P, m, bezier); u = np.linspace(0, 1, m+1); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)+1e-9
     L = C-np.asarray(luar, float) if np.ndim(luar) == 1 else np.stack([np.interp(u, np.linspace(0, 1, len(luar)), np.asarray(luar, float)[:, i]) for i in range(3)], 1)
     N = L-(L*T).sum(1, keepdims=True)*T; N /= np.linalg.norm(N, axis=1, keepdims=True)+1e-9; B = np.cross(T, N); a = np.radians(sudut+pilin*u)[:, None]; N, B = N*np.cos(a)+B*np.sin(a), B*np.cos(a)-N*np.sin(a)
     naik = np.clip(u/puncak, 0, 1); turun = np.clip((u-puncak)/(1-puncak), 0, 1); bentuk = np.where(u < puncak, pangkal+(1-pangkal)*np.sin(naik*np.pi/2)**.9, np.maximum(1-turun**(1.55*runcing), 0)**.88)
-    W = np.maximum(w*bentuk, .015); H = np.maximum(t*(bentuk*.8+.2*(1-u)*(u < .98)), .012); th = np.r_[np.linspace(0, np.pi, k), np.pi*1.33, np.pi*1.67]; k = len(th); c, s = np.cos(th), np.sin(th)
+    W = np.maximum(w*bentuk, .015); H = np.maximum(t*(bentuk*.8+.2*(1-u)*(u < .98)) if tebal0 is None else t*(tebal0+(1-tebal0)*np.clip((u-.25)/.45, 0, 1)**1.5)*np.minimum(1, bentuk*1.15), .012); th = np.r_[np.linspace(0, np.pi, k), np.pi*1.33, np.pi*1.67]; k = len(th); c, s = np.cos(th), np.sin(th)
     y = np.where(s > 0, np.abs(s)**.92*(1-belah*np.exp(-(c/.22)**2)), -datar*np.abs(s)**.9)
     V = C[:, None]+W[:, None, None]*c[None, :, None]*B[:, None]+H[:, None, None]*y[None, :, None]*N[:, None]; du = np.gradient(V, axis=0); dt = (np.roll(V, -1, 1)-np.roll(V, 1, 1)); n = np.cross(dt, du); n /= np.linalg.norm(n, axis=2, keepdims=True)+1e-9
     if ((n[m//2]*(V[m//2]-C[m//2])).sum()) < 0: n = -n; balik = True
@@ -32,7 +31,6 @@ def gabung(daftar):
     for v, t, n, s in daftar: V.append(v); T.append(t+o); N.append(n); S.append(s); o += len(v)
     return np.concatenate(V), np.concatenate(T), np.concatenate(N), np.concatenate(S)
 def dari_kisi(g, sasaran, halus=.6): V, T, N = g.jaring(sasaran, halus); return V, T, N, np.full((len(V), 2), [.5, 1.])
-def cermin_jaring(M): V, T, N, S = M; k = np.array([-1, 1, 1.]); return V*k, T[:, ::-1], N*k, S
 
 class Sinar:
     """Adegan untuk menembak sinar (embree)"""

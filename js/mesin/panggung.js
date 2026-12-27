@@ -1,6 +1,6 @@
 // Panggung = satu kanvas berisi tokoh yang berisyarat. Semua panggung berbagi satu penggambar WebGL.
 import { Gambar, bukaPaket } from './gambar.js';
-import { TOKOH, KULIT, KOTAK_MUKA, KEPALA_AWAL, warnaKepala, susun, lukisMuka, pakaiTokoh, JEMARI, MUKA } from './orang.js';
+import { TOKOH, KULIT, KOTAK_MUKA, KEPALA_AWAL, warnaKepala, susun, lukisMuka, lukisAlis, pakaiTokoh, JEMARI, MUKA } from './orang.js';
 import { Gerak } from './gerak.js';
 import { m4v, clamp, cross, norm, tegak, qAxes } from './mat.js';
 
@@ -15,7 +15,7 @@ const yangSiap = () => { if (g?.paket.has(gaya.tokoh)) terakhir = gaya.tokoh; re
 
 const hidup = new Set();
 export let gagal = '';
-let g = null, siap = null, kvMuka = null, mukaTerakhir = '';
+let g = null, siap = null, kvMuka = null, kvAlis = null, mukaTerakhir = '';
 const tenang = matchMedia('(prefers-reduced-motion: reduce)');
 
 const berkas = new Map();   // paket yang sudah dibuka, dipakai lagi bila konteks grafis sempat hilang
@@ -25,7 +25,7 @@ const buatGambar = () => { g = new Gambar(); g.saatPulih = async () => { const n
 export function siapkan() {
   siap ??= (async () => {
     try { buatGambar(); } catch { gagal = 'perangkat'; g = null; return false; }
-    kvMuka = document.createElement('canvas'); kvMuka.width = Math.min(innerWidth, innerHeight) < 600 ? 624 : 832; kvMuka.height = Math.round(kvMuka.width * KOTAK_MUKA[3] / KOTAK_MUKA[2]);
+    kvMuka = document.createElement('canvas'); kvMuka.width = Math.min(innerWidth, innerHeight) < 600 ? 624 : 832; kvMuka.height = Math.round(kvMuka.width * KOTAK_MUKA[3] / KOTAK_MUKA[2]); kvAlis = document.createElement('canvas'); kvAlis.width = kvMuka.width / 2; kvAlis.height = kvMuka.height / 2;
     try { await Promise.all([muatTokoh('tangan'), muatTokoh(gaya.tokoh).catch(() => muatTokoh('raka'))]); return true; } catch { gagal = 'jaringan'; g = null; return false; }
   })();
   return siap;
@@ -33,7 +33,7 @@ export function siapkan() {
 
 function pasangMuka(m, kedip, lirik, gy) {
   const k = [m.alis, m.mata, m.mulut, m.pipi, kedip, lirik].flat().map((v) => Math.round(v * 40)).join() + gy.tokoh + gy.kulit + warnaKepala(gy.tokoh, gy)[0];
-  if (k === mukaTerakhir) return; mukaTerakhir = k; lukisMuka(kvMuka, m, kedip, lirik, TOKOH[gy.tokoh], KULIT[gy.kulit], warnaKepala(gy.tokoh, gy)[3]); g.wajah(kvMuka);
+  if (k === mukaTerakhir) return; mukaTerakhir = k; const tk = TOKOH[gy.tokoh], kl = KULIT[gy.kulit]; lukisMuka(kvMuka, m, kedip, lirik, tk, kl); lukisAlis(kvAlis, m, tk, kl, warnaKepala(gy.tokoh, gy)[3]); g.wajah(kvMuka, kvAlis);
 }
 
 let rafId = 0, sebelum = 0;
@@ -184,7 +184,7 @@ export const warnaBawaan = (n) => gaya.kulit === 'kuning' && (gaya.kepala[n] || 
 export function berdiri(halo = false) {
   const G = new Gerak({ id: 'berdiri', langkah: [['', [halo ? { R: 'lima u f samping+0,3,0 @telapak' } : { R: '-', L: '-' }]]] }), p = G.pose(G.inti - 0.01);
   for (const [k, s] of [['R', -1], ['L', 1]]) { if (halo && k === 'R') { p.R.p = [-17.5, -2.5, 9]; continue; } const f = norm([s * 0.1, -0.98, 0.14]), n = tegak(norm([-s * 0.97, 0, -0.1]), f); Object.assign(p[k], { q: qAxes(cross(f, n), f, n), p: [14.8 * s, -18.4, 2.6], siku: [[0.3, -0.2, -1], [0.3, -0.2, -1], 0] }); }
-  return Object.assign(p, { pendek: halo ? 0.62 : 0.555, skala: halo ? 0.84 : 0.74 });
+  return Object.assign(p, { pendek: halo ? 0.62 : 0.555, skala: halo ? 0.80 : 0.66 });
 }
 export const KAMERA_FOTO = { target: [0, 1.2, 0], tinggi: 93, yaw: -0.16, pitch: 0.045, fov: 16 };
 export async function fotoPeraga(nama, W = 400, H = 600) {

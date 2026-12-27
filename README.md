@@ -1,6 +1,6 @@
 # Jemari
 
-Situs untuk belajar bahasa isyarat Indonesia dari nol, lewat tiga peraga 3D bergaya figur vinil yang bisa diputar, diperlambat, dan dilihat dari samping.
+Situs untuk belajar bahasa isyarat Indonesia dari nol, lewat tiga peraga 3D bergaya figur koleksi yang bisa diputar, diperlambat, dan dilihat dari samping.
 
 **Buka:** https://ghozi-abdullah.github.io/belajar-isyarat/
 
@@ -13,14 +13,14 @@ Situs untuk belajar bahasa isyarat Indonesia dari nol, lewat tiga peraga 3D berg
 - **Delapan jenis latihan**: menebak arti, memilih isyarat, memasangkan, mengurutkan gerak, membaca ejaan, memahami kalimat, menyusun kalimat, dan bercermin dengan kamera.
 - **Ulangan berjarak** supaya isyarat yang sering keliru muncul lebih sering.
 - **Kamus** dengan pencarian, dan halaman **Eja** yang mengeja nama apa pun lalu bisa dibagikan lewat tautan.
-- **Tiga peraga**: Raka (laki-laki), Naya (perempuan, berhijab), dan Lila (perempuan), dengan empat warna kulit dan lima warna rambut atau kerudung. Rambutnya dibentuk helai demi helai, dan bajunya punya tekstur rajut, rib, dan katun.
+- **Tiga peraga**: Raka (laki-laki), Naya (perempuan, berhijab), dan Lila (perempuan), dengan empat warna kulit dan lima warna rambut atau kerudung. Rambutnya dibentuk helai demi helai, bajunya punya tekstur rajut, rib, dan katun, dan ujung jarinya bisa diwarnai supaya gerak tiap jari mudah diikuti.
 - Mode kidal, dan bisa dipakai tanpa internet setelah dibuka sekali.
 
 Progres disimpan di perangkat pengguna. Tidak ada akun, dan gambar kamera tidak direkam atau dikirim.
 
 ## Teknologi
 
-HTML, CSS, dan JavaScript murni tanpa framework. Peraga digambar langsung dengan WebGL2: kerangka tangan 20 sendi, lengan memakai inverse kinematics dua ruas, serta pencahayaan studio dengan bayangan lembut dan tekstur kain yang dihitung langsung di kartu grafis. Tidak ada proses build.
+HTML, CSS, dan JavaScript murni tanpa framework. Peraga digambar langsung dengan WebGL2: kerangka tangan 20 sendi, lengan memakai inverse kinematics dua ruas, dan tekstur kain dihitung langsung di kartu grafis. Cahaya studionya dihitung lebih dulu dengan pelacak sinar lalu disimpan di tiap titik bentuknya, jadi tetap ringan di ponsel. Tidak ada proses build.
 
 | Folder | Isi |
 |---|---|
@@ -53,15 +53,15 @@ Urutannya: bentuk tangan, arah jari, arah telapak, tempat, lalu bagian tangan ya
 
 ## Memahat ulang peraga
 
-Raka, Naya, dan Lila dibuat dari nol dengan Python, bukan diunduh. Bentuknya ditulis sebagai rumus di `alat/tokoh/tokoh.py` (kepala, rambut, baju) dan `alat/tokoh/tangan.py`, lalu dikemas menjadi berkas kecil yang dibaca situs.
+Raka, Naya, dan Lila dibuat dari nol dengan Python, bukan diunduh. Bentuknya ditulis sebagai rumus di `alat/tokoh/tokoh.py` (kepala, rambut, baju) dan `alat/tokoh/tangan.py`, lalu diberi cahaya studio oleh `alat/tokoh/cahaya.py` memakai Cycles, pelacak sinar milik Blender. Hasilnya dikemas menjadi berkas kecil yang dibaca situs.
 
 ```bash
-pip install numpy scipy scikit-image fast-simplification embreex
-python alat/tokoh/kemas.py raka naya lila tangan   # sekitar satu menit
+pip install numpy scipy scikit-image fast-simplification embreex bpy
+python alat/tokoh/kemas.py raka naya lila tangan   # beberapa menit, tidak perlu kartu grafis
 python alat/tokoh/tempat.py                        # memperbarui titik sentuh tangan ke wajah dan badan
 ```
 
-Warna kulit, rambut, kerudung, dan baju tidak ikut dipahat. Semuanya diatur di `js/mesin/orang.js`.
+Warna kulit, rambut, kerudung, dan baju tidak ikut dipahat. Semuanya diatur di `js/mesin/orang.js`. Kalau letak lampunya diubah, jalankan `python alat/tokoh/cahaya.py` dan salin dua baris angkanya ke `js/mesin/gambar.js`, supaya tangan dan lengan memakai cahaya yang sama.
 
 ## Sumber gerak dan batasannya
 

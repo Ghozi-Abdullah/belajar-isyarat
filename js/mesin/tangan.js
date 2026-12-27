@@ -3,7 +3,7 @@
 // Tangan kiri memakai data yang sama, dicerminkan pada sumbu X.
 import { add, mul, mad, dot, cross, norm, tegak, RAD } from './mat.js';
 
-export const SKALA = 1.14;
+export const SKALA = 1.03;
 
 // Pangkal jari (MCP), panjang tiga ruas, jari-jari di tiap sendi
 export const JARI = [

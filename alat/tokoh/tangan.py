@@ -1,8 +1,8 @@
 """Tangan kanan sebagai satu jaring menyatu dengan bobot tulang. Kerangkanya sama persis dengan js/mesin/tangan.js.
 Lokal: +x sisi jempol, +y arah jari, +z arah telapak. Pose diam: jari lurus agak terbuka, jempol ke samping."""
 from pahat import *
-JARI = [([2.95, 8.95, 0], [4.5, 2.75, 2.2], [1.16, 1.09, 1.03, .98]), ([.95, 9.35, 0], [5.0, 3.05, 2.25], [1.18, 1.11, 1.05, 1.0]), ([-1.05, 8.95, 0], [4.6, 2.85, 2.2], [1.13, 1.07, 1.01, .96]), ([-2.9, 8.05, 0], [3.6, 2.15, 1.9], [1.02, .95, .90, .86])]
-JEMPOL = ([2.15, 1.9, .55], [3.75, 3.0, 2.35], [1.8, 1.42, 1.28, 1.14])
+JARI = [([2.95, 8.95, 0], [4.5, 2.75, 2.2], [1.16, 1.08, 1.00, .88]), ([.95, 9.35, 0], [5.0, 3.05, 2.25], [1.18, 1.10, 1.02, .90]), ([-1.05, 8.95, 0], [4.6, 2.85, 2.2], [1.13, 1.06, .98, .86]), ([-2.9, 8.05, 0], [3.6, 2.15, 1.9], [1.02, .94, .87, .77])]
+JEMPOL = ([2.15, 1.9, .55], [3.75, 3.0, 2.35], [1.8, 1.42, 1.25, 1.04])
 TELAPAK = [([1.35, 1.1, 0], 1.5, [2.95, 8.95, 0], 1.16), ([.5, 1.0, 0], 1.55, [.95, 9.35, 0], 1.18), ([-.4, 1.0, 0], 1.5, [-1.05, 8.95, 0], 1.13), ([-1.2, 1.1, 0], 1.4, [-2.9, 8.05, 0], 1.02), ([-1.7, 2.2, .6], 1.35, [-2.55, 5.6, .45], 1.1), ([0, .2, 0], 1.95, [0, 1.6, .1], 1.95)]
 SEBAR = [13, 3, -8, -20]; AZ, EL = 52, 14           # pose diam (derajat); jempol lurus ke samping atas
 def rangka():
@@ -54,3 +54,10 @@ def tulang(V, Q, T=None):
         c = np.array([3.3, 5.0, .4]); m = halus(1.5-np.linalg.norm((V-c)*[1, .8, .8], axis=1)/3.4)[:, None]
         for _ in range(14): W = W*(1-.8*m)+.8*m*(A@W)
     I = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, I, 1); w /= w.sum(1, keepdims=True); return I, w, jari, sepanjang
+def kuku(V, N, Q):
+    """Kuku di punggung ruas ujung: 0..1, tepinya di .5"""
+    K = np.zeros(len(V))
+    for i, (p, f, r) in enumerate(Q):
+        naik = np.array([0, 0, -1.]) if i else .72*np.array([.616, -.788, 0])+.69*np.array([0, 0, -1.]); naik = lnorm(naik-(naik@f)*f); sisi = np.cross(f, naik); d = V-p[3]; a, l = d@f, d@sisi; R = r[3]
+        q = np.sqrt(np.abs((a-.02*R)/(.98*R))**2.6+np.abs(l/(.70*R))**2.6)**(1/1.3); K = np.maximum(K, np.where((N@naik > .12) & (d@naik > 0), np.clip(1-.5*q, 0, 1), 0))
+    return K

@@ -2,82 +2,100 @@
 from untai import *
 
 # ---------- kepala ----------
-def kepala(h=.28, telinga=True):
-    g = Kisi((-19, 2, -16), (19, 36.5, 17), h); g.tambah(lonjong((0, 20.4, -1.0), (14.7, 13.7, 13.5), 2.2)); g.tambah(cermin(elips((5.6, 13.0, 2.6), (8.6, 7.4, 9.6))), 6.); g.tambah(elips((0, 9.6, 4.4), (8.0, 4.9, 7.6)), 5.); g.tambah(elips((0, 6.7, 8.0), (2.6, 1.7, 2.6)), 2.6)
-    if telinga: g.tambah(cermin(elips((14.6, 14.4, -1.4), (2.0, 3.6, 2.5), rotasi((0, 0, 1), 9))), 1.0); g.potong(cermin(elips((16.3, 14.7, -.1), (1.35, 2.3, 1.4), rotasi((0, 0, 1), 9))), .8)
-    g.tambah(elips((0, 11.9, 12.7), (.85, .7, 1.25)), 1.5); return g
-def leher(h=.35): g = Kisi((-7, -4, -7), (7, 10, 7), h); g.tambah(ruas((0, -2, -.8), 4.3, (0, 8.6, -.6), 3.9)); return g
-
-def helai(d0, d1, k, w, t, lateral=0., jentik=0., ekor=0., m=18, k_=9, **q):
-    """Helai di kulit kepala: d0 akar, d1 ujung (azimut, elevasi); k = pengali jari-jari di akar, tengah, ujung.
-    lateral: lengkung ke samping (cm), jentik: ujung terangkat keluar (cm), ekor: ujung membelok ke samping (cm)"""
-    a, b = arah(*d0), arah(*d1); sm = np.cross(a, b); sm = sm/(np.linalg.norm(sm)+1e-9); P = []
-    for u in np.linspace(0, 1, 9):
-        d = lnorm(busur(a, b, u)); r = np.interp(u, [0, .28, .60, 1.], [k[0], k[1], k[1]*.55+k[2]*.45, k[2]]); n = lnorm(d/KR); P.append(KC+r*KR*d+sm*(lateral*math.sin(math.pi*u)+ekor*u**3)+n*jentik*u**3.2)
-    return untai(P, w, t, KC, m=m, k=k_, **q)
+def kepala(h=.26, telinga=True):
+    """Kepala chibi: pipi penuh dan rendah, dagu kecil, hidung mungil"""
+    g = Kisi((-21, 0, -20), (21, 38.5, 18), h); g.tambah(lonjong((0, 20.0, -1.2), (14.7, 13.6, 13.6), 2.15)); g.tambah(cermin(elips((6.0, 12.4, 2.2), (9.1, 7.3, 9.9))), 6.); g.tambah(elips((0, 8.9, 3.8), (8.6, 4.3, 7.9)), 5.); g.tambah(elips((0, 6.35, 7.2), (2.4, 1.5, 2.6)), 3.)
+    if telinga: g.tambah(cermin(elips((14.7, 13.4, -1.4), (1.9, 3.3, 2.4), rotasi((0, 0, 1), 9))), 1.0); g.potong(cermin(elips((16.2, 13.6, -.1), (1.25, 2.0, 1.3), rotasi((0, 0, 1), 9))), .8)
+    g.tambah(elips((0, 11.0, 12.7), (.70, .58, 1.05)), 1.4); return g
+def leher(h=.35): g = Kisi((-7, -4, -7), (7, 10, 7), h); g.tambah(ruas((0, -2, -.8), 4.0, (0, 8.6, -.6), 3.7)); return g
 
 # ---------- Raka ----------
-def dasar_raka(h=.26):
-    g = Kisi((-18, 2, -18), (18, 38, 17), h); g.tambah(lonjong((0, 21.4, -1.8), (15.2, 14.2, 14.3), 2.1)); g.potong(elips((0, 14.6, 14.0), (16.2, 17.4, 14.8)), 1.0); g.potong(cermin(elips((17, 12.6, .6), (5.2, 6.4, 5.2))), 1.); g.iris(lambda x, y, z: (9.2-y)+0*x+0*z, 1.6); return g
-class Sisir:
-    """Menyusun gumpalan rambut: satu helai utama ditemani beberapa helai kecil yang ujungnya memencar"""
-    def __init__(s, biji): s.R = np.random.default_rng(biji); s.H = []
+class Kubah:
+    """Volume rambut yang mulus. Helai dipahat menempel di permukaannya dan baru memisah menjelang ujung"""
+    def __init__(s, c, r, biji=1): s.c, s.r = np.array(c, float), np.array(r, float); s.R = np.random.default_rng(biji); s.H = []
     def j(s, a): return s.R.uniform(-a, a)
-    def satu(s, akar, ujung, w, t=1.7, k=1.17, kt=1.12, lat=0., jen=1., ek=0., m=28, **q): s.H.append(helai(akar, ujung, (1.02, k, kt), w, t, lateral=lat, jentik=jen, ekor=ek, m=m, **{**dict(puncak=.50, pangkal=.40, runcing=.95), **q}))
-    def gumpal(s, akar, ujung, w, t=2.0, k=1.2, kt=1.15, lat=0., jen=1.2, ek=0., anak=((-1, .86, .55), (1, .80, .58)), lebar=8., **q):
-        a0, e0 = akar; a, e = ujung; s.satu(akar, ujung, w, t, k, kt, lat, jen, ek, **q)
+    def titik(s, d, n=0.): d = lnorm(d); p = s.c+s.r*d; return p+lnorm(d/s.r)*n
+    def helai(s, d0, d1, w, t=1.5, h=(-.9, -.15, .45, .1), lateral=0., ekor=0., turun=0., m=34, k=11, **q):
+        """d0 akar, d1 ujung (azimut, elevasi pada kubah); h = jarak dari permukaan di pangkal, tengah, 3/4, dan ujung; turun: ujung memanjang ke bawah (cm)"""
+        a, b = arah(*d0), arah(*d1); sm = np.cross(a, b); sm = sm/(np.linalg.norm(sm)+1e-9); P = []
+        for u in np.linspace(0, 1, 11): P.append(s.titik(busur(a, b, u), np.interp(u, [0, .45, .75, 1.], h))+sm*(lateral*math.sin(math.pi*u)+ekor*u**3)-np.array([0, turun*u**4, 0]))
+        s.H.append(untai(P, w, t, s.c, m=m, k=k, **{**dict(puncak=.55, pangkal=.62, runcing=1.0, tebal0=.30, datar=.7), **q}))
+    def rumpun(s, d0, d1, w, anak=((-1, .90, .55), (1, .86, .55)), jarak=8., **q):
+        s.helai(d0, d1, w, **q); a0, e0 = d0; a, e = d1
         for sisi, panjang, kecil in anak:
-            f = 1/max(.35, math.cos(math.radians(min(70, abs(e))))); u = (a+sisi*lebar*f+s.j(1.5), e0+(e-e0)*panjang+s.j(1.5)) if e0 <= 90 else ujung
-            s.satu((a0+sisi*4, e0-2), u, w*kecil, t*.80, k-.022, kt-.012, lat+sisi*.5, jen*.9, ek+sisi*1.1+s.j(.4), m=22, k_=8, **{**q, 'puncak': .55, 'sudut': q.get('sudut', 0)-sisi*16})
-def rambut_raka(biji=5):
-    """Rambut berantakan yang rapi: belahan samping, poni menyapu dalam gumpalan, ujung menjentik"""
-    s = Sisir(biji); j = s.j
+            f = 1/max(.4, math.cos(math.radians(min(66, abs(e))))); s.helai((a0+sisi*5, e0-3), (a+sisi*jarak*f+s.j(1.5), e0+(e-e0)*panjang+s.j(1.5)), w*kecil, **{**q, 't': q.get('t', 1.5)*.8, 'h': tuple(x-.28 for x in q.get('h', (-.9, -.15, .45, .1))), 'ekor': q.get('ekor', 0)+sisi*.9, 'turun': q.get('turun', 0)*.7, 'm': 28, 'k': 9})
+KUBAH_RAKA = ((0, 21.6, -1.9), (17.4, 16.4, 17.0))
+def dasar_raka(h=.25):
+    c, r = KUBAH_RAKA; g = Kisi((-20, 2, -21), (20, 41, 18), h); g.tambah(lonjong(c, tuple(q-.35 for q in r), 2.0)); g.tambah(elips((0, 12.6, -6.8), (13.2, 9.0, 9.6)), 3.); g.potong(elips((0, 12.6, 15.0), (15.4, 15.4, 13.0)), 1.2); g.potong(cermin(elips((18.6, 9.6, 2.0), (5.6, 5.4, 6.0))), 1.2); g.iris(lambda x, y, z: (7.0-y)+0*x+0*z, 1.6); return g
+def rambut_raka(biji=6):
+    """Potongan berlapis yang mengembang: kubah mulus, poni menyapu, ujung melengkung, tengkuk lebih panjang"""
+    s = Kubah(*KUBAH_RAKA, biji); j = s.j; P = (158, 66)                                     # pusar rambut sedikit ke kanan belakang
     # tengkuk
-    for i in range(8): a = 180+(i-3.5)*22; s.gumpal((a, 30), (a+j(3), -31+abs(i-3.5)*2.0), 2.9, 1.4, 1.09, 1.05, lat=j(.5), jen=.5, ek=j(1.), anak=((1, .84, .55),))
-    # belakang: gumpalan besar dari pusar
-    for a0, a, e, ek in ((150, 128, -8, 1.6), (165, 152, -16, 1.2), (180, 178, -12, -.8), (195, 205, -17, -1.2), (210, 231, -8, -1.6)): s.gumpal((a0, 74), (a, e), 3.9, 2.2, 1.23, 1.18, lat=ek*.8, jen=1.5, ek=ek)
-    # samping
+    for a in (112, 131, 150, 169, 188, 207, 226, 247): s.helai((a, 8), (a+j(3), -46), 3.4, 1.7, h=(-1.2, -.3, .1, .9), ekor=(1.6 if a < 180 else -1.6)+j(.6), turun=1.4, k=9, m=22)
+    # belakang dan samping, dua lapis
+    for a0, a, e, ek in ((140, 116, -24, 2.0), (152, 140, -30, 1.4), (170, 164, -26, 1.), (190, 188, -31, -1.), (204, 212, -26, -1.4), (218, 238, -29, -2.)): s.rumpun((a0, 62), (a, e), 4.0, h=(-.9, -.1, .6, 1.5), ekor=ek)
     for sg in (-1, 1):
-        s.gumpal((sg*62, 62), (sg*66, -10), 2.2, 1.5, 1.15, 1.11, lat=-sg*.4, jen=.7, ek=sg*.8, anak=((-sg, .74, .55),), lebar=6); s.gumpal((sg*84, 64), (sg*84, -3), 3.0, 1.8, 1.21, 1.18, lat=-sg*.6, jen=1.4, ek=sg*1.4, lebar=7); s.gumpal((sg*110, 66), (sg*106, 0), 3.4, 2.0, 1.24, 1.20, lat=sg*.6, jen=1.7, ek=sg*1.6)
-        for a, e, w in ((70, 4, 2.4), (80, 5, 2.6), (92, 3, 2.8), (104, -5, 3.0), (117, -12, 3.0)): s.satu((sg*a, 44), (sg*(a+j(2)), e+j(2)), w, 1.3, 1.135, 1.10, lat=j(.6), jen=.5, ek=j(1.2), m=16)
-    # poni: menyapu miring dari belahan di kiri penonton ke kanan, terbuka di atas alis
-    for a0, e0, a, e, w, k, l, ek, an in ((-50, 50, -61, -4, 2.3, 1.15, -1.0, -1.6, ((1, .80, .6),)), (-44, 54, -47, 9, 2.7, 1.20, -1.6, -2.4, ((1, .82, .62),)), (-34, 58, 55, 5, 2.9, 1.19, 3.6, 2.6, ((-1, .86, .6),)), (-33, 60, 41, 11, 3.3, 1.22, 4.4, 3.2, ((-1, .88, .6), (1, .90, .45))), (-34, 61, 24, 14, 3.4, 1.25, 4.6, 3.4, ((-1, .87, .62), (1, .88, .5))), (-36, 60, 6, 13, 3.2, 1.262, 3.8, 3.2, ((-1, .85, .62), (1, .90, .45))), (-39, 58, -12, 15, 2.8, 1.25, 2.4, 2.4, ((-1, .84, .6),)), (-42, 57, -30, 13, 2.3, 1.225, .8, 1.0, ((-1, .88, .55),))): s.gumpal((a0, e0), (a, e), w, 2.0, k, k-.055, lat=l, jen=.8, ek=ek, anak=an, lebar=6., sudut=13 if a > -35 else -13)
-    # atas: menyapu dari belahan ke sisi kanan dan belakang
-    for a0, e0, a, e, w, k, l, ek in ((-30, 66, 74, 18, 3.6, 1.29, 4.2, 3.0), (-28, 74, 98, 22, 3.8, 1.315, 4.0, 3.0), (0, 80, 134, 16, 3.9, 1.32, 3.2, 2.6), (-60, 62, -78, 16, 3.3, 1.27, -1.6, -2.6), (-72, 70, -106, 19, 3.6, 1.30, -2.4, -3.0), (-110, 78, -146, 15, 3.9, 1.32, -2.8, -2.6), (170, 80, 176, 12, 3.8, 1.31, 1.5, 1.8)): s.gumpal((a0, e0), (a, e), w, 2.3, k, k-.05, lat=l, jen=1.8, ek=ek, sudut=12 if l > 0 else -12)
-    # helai aksen dan jambul kecil
-    for a0, e0, a, e, w, k, l, ek in ((-33, 58, 15, 4, .9, 1.275, 4.4, 2.6), (-46, 52, -54, -9, .8, 1.215, -2.4, -2.2), (60, 60, 92, -12, 1.1, 1.27, 1.8, 3.0), (-76, 58, -98, -12, 1.1, 1.27, -1.8, -3.0)): s.satu((a0, e0), (a, e), w, .85, k, k-.03, lat=l, jen=1.5, ek=ek, puncak=.5)
-    for a0, a, e, w, k, ek in ((-150, 52, 56, 1.9, 1.40, 2.8), (150, -80, 50, 1.8, 1.39, -2.6), (60, 170, 44, 1.9, 1.38, 2.6)): s.satu((a0, 80), (a, e), w, 1.4, 1.35, k, lat=ek*.6, jen=1.3, ek=ek, puncak=.42)
+        s.helai((sg*52, 46), (sg*63, -34), 2.5, 1.5, h=(-.8, -.1, .2, -.4), lateral=-sg*.6, ekor=-sg*1.4, turun=1.2); s.helai((sg*66, 50), (sg*77, -27), 3.1, 1.6, h=(-.8, 0, .5, .8), lateral=-sg*.8, ekor=sg*1.0, turun=.6); s.rumpun((sg*84, 54), (sg*95, -28), 3.7, h=(-.8, 0, .7, 1.7), lateral=-sg*.6, ekor=sg*2.0)
+    # poni: mengalir dari pusar melewati puncak, memisah menjelang ujung
+    akar = lambda a: (P[0]+(a-P[0])*.16 if a > -30 else P[0]+(a+360-P[0])*.16, 80)
+    for a, e, w, l, ek, tr in ((-53, -11, 2.9, -2.0, -1.0, .9), (-38, -4, 3.3, -2.6, 1.2, .4), (-22, -9, 3.1, -2.6, 2.0, .6), (-8, -2, 2.9, -1.2, 1.4, .4), (2, -12, 2.2, .2, -.8, .4), (13, -8, 3.1, 1.4, -1.6, .6), (28, -3, 3.4, 2.6, -1.5, .5), (46, -10, 3.2, 2.2, 1.3, .8)): s.helai(akar(a), (a, e), w, 1.8, h=(-.5, .15, .45, -1.25), lateral=l, ekor=ek, turun=tr, sudut=9 if a > -8 else -9, puncak=.68, pangkal=.42, m=44)
+    for a, e, w, l, ek, h3 in ((-46, -9, 1.5, -2.4, .6, -.9), (-30, -11, 1.4, -2.5, 1.9, -1.2), (6, -8, 1.3, .8, 1.0, -1.35), (20, -11, 1.4, 1.8, -1.2, -1.3), (38, -9, 1.5, 2.5, .4, -1.0)): s.helai(akar(a), (a, e), w, 1.2, h=(-.7, -.05, .22, h3), lateral=l, ekor=ek, k=9, m=30, puncak=.72, pangkal=.40, runcing=.85)
+    # puncak: helai panjang dari pusar ke samping dan belakang, rebah di permukaan
+    for a, e, w, l, ek in ((64, 2, 3.6, 2.6, 1.8), (82, -6, 3.7, 2.4, 2.2), (102, -10, 3.8, 2.0, 2.2), (124, -14, 3.8, 1.4, 1.8), (150, -16, 3.8, .8, 1.2), (178, -14, 3.8, -.4, -.8), (206, -16, 3.8, -1.2, -1.4), (232, -13, 3.8, -1.8, -2.0), (258, -8, 3.8, -2.2, -2.2), (-82, -3, 3.7, -2.6, -2.2), (-66, 3, 3.5, -2.6, -1.8)): s.helai(akar(a if a < 200 else a), (a, e), w, 1.6, h=(-.5, .10, .55, 1.3), lateral=l, ekor=ek, puncak=.64, pangkal=.40, m=38)
+    # beberapa ujung mencuat di garis luar
+    for a0, a, e, w, ek in ((60, 80, 22, 1.5, 2.4), (-70, -92, 18, 1.5, -2.4), (110, 132, 14, 1.6, 2.2), (-118, -146, 16, 1.6, -2.2)): s.helai((a0, 60), (a, e), w, 1.1, h=(-.6, .5, 1.2, 2.3), ekor=ek, k=9, m=24)
+    # pusar: helai pendek yang rebah, menutup pertemuan akar
+    for a, e, w, ek in ((-24, 44, 2.0, -.9), (24, 42, 2.1, .6), (76, 46, 2.0, 1.0), (128, 44, 2.1, .8), (-150, 46, 2.1, -.8), (-84, 46, 2.0, -1.0)): s.helai((P[0]+(a-P[0])*.12, 82), (a, e), w, 1.0, h=(-.25, .30, .42, .10), ekor=ek, k=9, m=22, puncak=.5, pangkal=.35, runcing=.8)
     return gabung(s.H)
 
 # ---------- Lila: rambut panjang bergelombang dan baret ----------
 def putar_xyz(ax, ay, az): return rotasi((1, 0, 0), ax)@rotasi((0, 1, 0), ay)@rotasi((0, 0, 1), az)
-def dasar_lila(h=.26):
-    g = Kisi((-19, 0, -19), (19, 37, 16), h); g.tambah(lonjong((0, 21.0, -1.6), (15.7, 14.0, 14.4), 2.15)); g.tambah(lonjong((0, 11.5, -5.0), (15.0, 11.0, 10.4), 2.5), 3.); g.potong(elips((0, 13.0, 14.6), (15.3, 17.2, 15.4)), 1.2); g.iris(lambda x, y, z: (3.0-y)+0*x+0*z, 2.5); return g
-def ombak(az, akhir, w, t, gelombang=1.6, amp=2.2, fase=0., el=34, kk=(1.04, 1.17, 1.20), pilin=0., m=44, **q):
-    """Helai panjang: menempel di kepala, lalu turun bergelombang sampai titik akhir"""
-    P = [pt(az, el+26, kk[0]), pt(az, el, kk[1]), pt(az, 4, kk[2]), pt(az, -16, kk[2]*1.0)]; A = P[-1]; B = np.array(akhir, float); d = B-A; sm = lnorm(np.cross(lnorm(d), lnorm((A-KC)*[1, 0, 1]))); lu = lnorm(np.cross(sm, lnorm(d))); n = 11
-    if lu@((A-KC)*[1, 0, 1]) < 0: lu = -lu
-    for i in range(1, n+1): u = i/n; s = amp*u**.7; f = 2*math.pi*gelombang*u+fase; P.append(A+d*(u**.96)+sm*s*(math.sin(f)-math.sin(fase)*(1-u))+lu*s*.55*(math.cos(f)-math.cos(fase)*(1-u)))
-    P = np.array(P); L = np.array([p-KC if p[1] > 8 else (p-np.array([0, p[1], -2.])) for p in P]); L /= np.linalg.norm(L, axis=1, keepdims=True); return untai(P, w, t, L, m=m, pilin=pilin, **{**dict(puncak=.42, pangkal=.50, runcing=1.0), **q})
-def rambut_lila(biji=3):
-    s = Sisir(biji); j = s.j; H = s.H
-    # belakang: dua lapis gelombang panjang
-    for i in range(7): x = (i-3)*5.0; H.append(ombak(180+(i-3)*-17, (x*1.25+j(1.), -31+abs(i-3)*1.4+j(1.5), -13.5+abs(i-3)*.9), 3.9, 2.4, 1.7, 2.0, fase=i*1.7, pilin=j(20)))
-    for i in range(6): x = (i-2.5)*6.0; H.append(ombak(180+(i-2.5)*-23, (x*1.22+j(1.), -24+abs(i-2.5)*1.6+j(1.5), -16.0+abs(i-2.5)*1.3), 3.7, 2.3, 1.5, 2.4, fase=i*2.1+1, kk=(1.05, 1.22, 1.26), pilin=j(25)))
-    # samping: melebar ke luar dengan ujung mengikal
+KUBAH_LILA = ((0, 21.4, -1.9), (16.9, 15.6, 16.5))
+class Jurai:
+    """Rambut panjang sebagai satu volume: kubah di kepala yang menyambung ke tirai di belakang bahu.
+    Posisi = (azimut, q): q > 0 elevasi di kubah (derajat), q < 0 jarak ke bawah dari garis tengah kubah (cm)"""
+    PY = [21.4, 14., 7., 1., -5., -12., -20., -29.]; RX = [16.9, 17.2, 17.0, 16.0, 15.0, 14.4, 13.4, 11.4]; RZ = [16.5, 15.0, 12.2, 9.0, 6.8, 5.6, 5.0, 4.2]; ZC = [-1.9, -3.2, -5.8, -8.2, -9.8, -10.6, -10.8, -10.4]
+    def __init__(s, biji): s.R = np.random.default_rng(biji); s.H = []; s.f = [CubicSpline(s.PY[::-1], k[::-1]) for k in (s.RX, s.RZ, s.ZC)]
+    def j(s, a): return s.R.uniform(-a, a)
+    def permukaan(s, az, q):
+        a = math.radians(az); sx, cz = math.sin(a), math.cos(a); sx, cz = np.sign(sx)*abs(sx)**.92, np.sign(cz)*abs(cz)**.92; (x0, y0, z0), (rx, ry, rz) = KUBAH_LILA
+        if q >= 0: e = math.radians(q); return np.array([rx*math.cos(e)*sx, y0+ry*math.sin(e), z0+rz*math.cos(e)*cz])
+        y = y0+q; rx, rz, zc = (float(f(max(y, s.PY[-1]))) for f in s.f); return np.array([rx*sx, y, zc+rz*cz])
+    def normal(s, az, q): d = .5; k = 2. if q > 3 else .6; return lnorm(np.cross(s.permukaan(az, q+k)-s.permukaan(az, q-k), s.permukaan(az+d, q)-s.permukaan(az-d, q)))*-1
+    def helai(s, a0, e0, a1, y1, w, t, h=(-.6, .2, .5, .6), gel=1.3, panjang=13., fase=0., ikal=0., cuat=0., m=46, k=11, **q):
+        """a0, e0 akar; a1, y1 ujung; gel = simpangan gelombang (cm); ikal/cuat = ujung membelok ke belakang/keluar (cm). Kiri dan kanan bercermin"""
+        cer = 1 if a1 % 360 <= 180 else -1; Q = [float(v) for v in np.linspace(e0, 6, 4)]+[float(v) for v in np.arange(-2.5, y1-21.4-1e-6, -2.6)]+[y1-21.4]; P, L = [], []; L0 = np.cumsum([0]+[.27*abs(b-a) if a > 0 else abs(b-a) for a, b in zip(Q, Q[1:])]); L0 /= L0[-1]
+        for i, (q_, u) in enumerate(zip(Q, L0)):
+            az = a0+(a1-a0)*min(1, u*1.25)**.8; p = s.permukaan(az, q_); n = s.normal(az, q_); sm = lnorm(np.cross([0, 1., 0], n))*cer; y = p[1]; am = gel*np.clip((17-y)/14, 0, 1); f = 2*math.pi*(21.4-y)/panjang+fase
+            P.append(p+n*(np.interp(u, [0, .35, .75, 1.], h)+.55*am*math.cos(f)+cuat*u**5)+sm*(am*math.sin(f)+ikal*u**5)); L.append(n)
+        s.H.append(untai(P, w, t, np.array(L), m=m, k=k, **{**dict(puncak=.52, pangkal=.42, runcing=.86, tebal0=.35, datar=.8), **q}))
+def dasar_lila(h=.27):
+    """Volume di bawah helai: kubah kepala dan tirai belakang, dengan lubang untuk wajah"""
+    c, r = KUBAH_LILA; g = Kisi((-19, -27, -19), (19, 38, 17), h); S, x, y, z = g.ptg(); J = Jurai(0); Y = np.clip(y, -29, 21.4); rx, rz, zc = (f(Y)-.9 for f in J.f); zc = zc+.9; n = 2.15
+    d = (np.power(np.abs(x/rx)**n+np.abs((z-zc)/rz)**n, 1/n)-1)*np.minimum(rx, rz); d = smax(d, y-21.4, 2.); d = smax(d, (-25-y)+0*d, 2.5); g.d = d.astype(F); g.tambah(lonjong(c, tuple(q-.7 for q in r), 2.05), 1.5)
+    g.potong(elips((0, 11.6, 14.8), (15.6, 16.6, 15.8)), 1.4); g.potong(elips((0, -6, 7.5), (30, 12.5, 14.6)), 1.5); return g
+def rambut_lila(biji=4):
+    s = Jurai(biji); j = s.j
+    # belakang: lapis bawah panjang, lapis atas lebih pendek dan mengisi sela
+    for i, a in enumerate(np.linspace(94, 266, 14)): b = a-180; s.helai(180+b*.86, 62, 180+b*(.98), -26.5+abs(b)*.050+j(.8), 3.2, 2.1, h=(-.8, .0, .1, .1), gel=1.35, fase=-.10*abs(b)/6+j(.15), ikal=1.6 if i % 2 else -1.2, cuat=.9, m=50)
+    for i, a in enumerate(np.linspace(100, 260, 9)): b = a-180; s.helai(180+b*.86, 66, 180+b*1.0, -13.5+abs(b)*.045+j(1.2), 3.7, 2.2, h=(-.6, .55, 1.15, 1.3), gel=1.5, fase=-.10*abs(b)/6+.9+j(.15), ikal=-1.8 if i % 2 else 1.6, cuat=1.5, m=44)
+    # samping: menutup telinga lalu jatuh ke belakang bahu
     for sg in (-1, 1):
-        for az, X, Y, Z, w, a, f, gl in ((112, 22.5, -18, -9.0, 3.9, 3.8, .6, 1.45), (124, 24.5, -26, -11.0, 4.1, 4.0, 2.2, 1.65), (101, 19.5, -10, -6.0, 3.4, 3.2, 3.4, 1.3), (136, 19.5, -32, -12.5, 4.1, 3.6, 4.4, 1.85), (90, 18.0, -4.0, -2.0, 3.0, 2.2, 1.2, 1.1)): H.append(ombak(sg*az, (sg*(X+j(.6)), Y+j(1.2), Z), w, 2.1, gl, a, fase=f+(0 if sg > 0 else .9), kk=(1.05, 1.20, 1.23), pilin=sg*30))
-        # untaian tipis di depan telinga, menjuntai sampai rahang
-        z = sg; P = [pt(z*26, 48, 1.06), pt(z*46, 34, 1.155), pt(z*62, 14, 1.18), (z*15.6, 13.4, 5.4), (z*17.6, 7.0, 4.6), (z*15.4, 1.2, 6.2), (z*17.4, -3.6, 6.6), (z*15.2, -7.4, 8.0)]; H.append(untai(P, 2.5, 1.5, KC*[1, .6, 1], m=40, puncak=.45, pangkal=.45, runcing=.95, sudut=z*8, pilin=z*25)); P = [pt(z*36, 48, 1.05), pt(z*56, 32, 1.14), pt(z*73, 10, 1.165), (z*16.6, 9.0, 2.6), (z*19.0, 2.0, 1.6), (z*17.0, -4.6, 2.8), (z*19.4, -10.0, 2.0)]; H.append(untai(P, 2.8, 1.6, KC*[1, .6, 1], m=38, puncak=.45, pangkal=.45, pilin=-z*25))
-    # poni tirai: terbelah di tengah, beberapa helai tipis jatuh ke dahi
-    for sg in (-1, 1):
-        for a0, e0, a, e, w, k, l, ek in ((13, 50, 50, 0, 2.7, 1.165, 2.8, 2.4), (9, 49, 37, 10, 2.9, 1.19, 3.0, 2.6), (5, 48, 22, 15, 2.6, 1.20, 2.4, 2.0)): s.gumpal((sg*a0+3, e0), (sg*a+2, e), w, 1.8, k, k-.05, lat=sg*l, jen=.8, ek=sg*ek, anak=((-sg, .86, .55),), lebar=5.5, sudut=sg*13)
-    for a0, a, e, w, l, ek in ((4, 9, 10, 1.3, .9, .8), (2, -6, 7, 1.4, -.9, -.9), (1, 1, 13, 1.2, .3, .3)): s.satu((a0, 47), (a, e), w, 1.0, 1.185, 1.15, lat=l, jen=.4, ek=ek, m=20)
-    return gabung(H)
+        for a0, a1, y1, w, h, g_, fs, ik, cu in ((92, 101, -21., 3.4, (-.7, .2, .4, .4), 1.4, 2.4, -1.4, 1.0), (74, 95, -17., 3.4, (-.6, .35, .75, .9), 1.5, 1.6, 2.0, 1.4), (66, 80, 1.5, 3.0, (-.7, .3, .5, .2), 1.0, 1.0, -1.0, .4), (60, 86, -7.5, 3.3, (-.5, .75, 1.35, 1.5), 1.4, .4, 1.6, 1.8)): s.helai(sg*a0, 60, sg*a1, y1, w, 2.1, h=h, gel=g_, fase=fs+math.pi, ikal=-ik, cuat=cu, m=46)
+        # untaian pembingkai wajah: dari belahan, lewat pelipis, melengkung di samping rahang
+        p = s.permukaan; z = sg
+        for A, w in (([p(z*30, 58), p(z*46, 42), p(z*58, 24), p(z*65, 6)+[z*.6, 0, .5], (z*16.6, 15.5, 6.6), (z*16.9, 9.8, 5.4), (z*15.9, 4.4, 6.2), (z*16.6, -.6, 6.4), (z*15.0, -3.6, 7.6)], 2.7), ([p(z*24, 56), p(z*38, 42), p(z*49, 25)+[0, 0, .5], p(z*54, 8)+[z*.5, 0, .7], (z*14.6, 16.6, 9.4), (z*15.6, 11.8, 8.4), (z*14.9, 7.6, 9.2), (z*15.8, 4.2, 8.8)], 1.9)):
+            A = np.array([np.array(v, float) for v in A]); L = A-np.array([0, 0, -2.])-np.stack([0*A[:, 0], np.where(A[:, 1] > 20, 20, A[:, 1]), 0*A[:, 0]], 1); L /= np.linalg.norm(L, axis=1, keepdims=True); s.H.append(untai(A, w, 1.7, L, m=46, k=11, puncak=.46, pangkal=.40, runcing=.86, tebal0=.35, datar=.8, pilin=z*14))
+    # poni tirai: terbelah sedikit di kanan, menyapu ke dua sisi, ujungnya ringan
+    k = Kubah(*KUBAH_LILA, 5)
+    for a0, a, e, w, l, ek, tr, h3 in ((-4, -47, -15, 2.7, -2.6, -.8, .6, -.7), (-1, -34, -8, 2.9, -2.8, -1.0, .3, -.7), (2, -20, -3, 2.7, -2.2, .9, .2, -.8), (5, -7, -3.5, 2.3, -1.2, .8, .2, -.9), (9, 6, -5, 2.2, .6, -.8, .2, -.9), (12, 19, -2, 2.7, 1.8, -.9, .2, -.8), (15, 33, -7, 2.9, 2.6, 1.0, .3, -.7), (18, 46, -14, 2.7, 2.6, .9, .6, -.7)):
+        k.helai((a0, 62), (a, e), w, 1.7, h=(-.5, .35, .75, h3), lateral=l, ekor=ek, turun=tr, sudut=8 if a > 0 else -8, puncak=.66, pangkal=.42, runcing=.88, m=40); k.helai((a0, 60), (a+(5 if a < 0 else -5), e-3.5), w*.46, 1.2, h=(-.7, -.25, .05, h3-.15), lateral=l*.9, ekor=ek*1.3, puncak=.7, pangkal=.40, runcing=.8, m=28, k=9)
+    return gabung(s.H+k.H)
 def baret(h=.27):
-    g = Kisi((-20, 22, -24), (24, 45, 16), h); M = putar_xyz(-9, 0, 11); c = np.array([1.5, 34.9, -3.0]); S, x, y, z = g.ptg(); X = np.stack(np.broadcast_arrays(x, y, z), -1)-c; q = X@M.T; a, b, d = q[..., 0], q[..., 1], q[..., 2]; th = np.arctan2(a, d); r = np.sqrt(a*a+d*d)
-    b2 = np.where(b < 0, b*1.5, b); f = lonjong((0, 0, 0), (17.6, 6.4, 17.2), 2.0, 2.2)(a, b2, d); kerut = .26*np.sin(th*17+1.3*np.sin(th*3))*np.exp(-((b+3.0)/1.8)**2)*np.clip((r-8)/5, 0, 1); f = f+kerut*1.0+.10*np.sin(th*5+.7)*np.clip(r/12, 0, 1)
-    tepi = np.sqrt(((r-14.9)/1.1)**2+((b+3.9)/1.55)**2)-1.0; f = smin(f, tepi, 1.6); f = smin(f, ruas((0, 5.6, 0), .55, (.5, 7.6, -.3), .42)(a, b, d), .7); g.d = np.minimum(f, 50).astype(F); g.potong(lonjong((0, 20.6, -1.4), (14.9, 13.6, 13.8), 2.15), .3); g.potong(elips((1.5, 25.2, 15.0), (15.5, 7.4, 9.5)), .8); return g
+    """Baret rajut yang empuk, miring ke satu sisi, pita bawahnya menjepit rambut"""
+    g = Kisi((-20, 26, -23), (22, 47, 17), h); M = putar_xyz(-13, 0, 12); c = np.array([1.2, 36.3, -3.6]); S, x, y, z = g.ptg(); X = np.stack(np.broadcast_arrays(x, y, z), -1)-c; q = X@M.T; a, b, d = q[..., 0], q[..., 1], q[..., 2]; th = np.arctan2(a, d); r = np.sqrt(a*a+d*d)
+    b2 = np.where(b < 0, b*1.25, b+.10*np.clip(r-6, 0, 8)); f = lonjong((0, 0, 0), (16.7, 5.1, 16.5), 2.0, 2.25)(a, b2, d); kerut = .30*np.sin(th*15+1.3*np.sin(th*3))*np.exp(-((b+3.2)/1.4)**2)*np.clip((r-8)/5, 0, 1); f = f+kerut+.16*np.sin(th*5+.7)*np.clip(r/12, 0, 1)+.12*np.sin(th*3+.45*r)*np.clip(r/9, 0, 1)
+    kubah = lonjong(KUBAH_LILA[0], KUBAH_LILA[1], 2.05)(x, y, z); isi = lonjong((0, -1.5, 0), (13.9, 3.0, 13.7), 2.0, 2.4)(a, b, d); f = smin(f, isi, 1.2); pita = smax(np.abs(kubah-1.6)-1.45, np.abs(b+2.7)-2.35, 1.2); f = smin(f, pita, 1.0); f = f+.16*np.exp(-((b+3.0)/.35)**2)*(kubah > 1.6); f = smin(f, ruas((0, 4.4, 0), .55, (.5, 6.3, -.3), .42)(a, b, d), .7); g.d = np.minimum(f, 50).astype(F); g.potong(lonjong(KUBAH_LILA[0], tuple(v-.9 for v in KUBAH_LILA[1]), 2.05), .3); return g
 
 # ---------- baju Lila: sweter rajut berkerah tinggi dan rok pinafore ----------
 def badan_lila(): a, b = ruas((-6.9, -3.9, -.2), 4.6, (6.9, -3.9, -.2), 4.6), lonjong((0, -10.6, .2), (9.2, 13.4, 7.0), 2.6, 2.2); return lambda x, y, z: smin(a(x, y, z), b(x, y, z), 3.4)
@@ -126,8 +144,8 @@ def kerudung(h=.24):
     g.d = (g.d-lapis*(.60+.42*besar)-(1-lapis)*kena*.66*kecil).astype(F)
     # kerutan halus memancar dari pelipis, dan lipatan belakang
     ku = np.radians(az)*15; kerut = np.sin(1.15*(y-19)+.55*ku)*np.exp(-((az-74)/20.)**2)*halus((y-8)/6)*halus((31-y)/8); g.d = (g.d-.20*kerut-.30*np.exp(-((az-64-.8*(y-20))/7.)**2)*halus((y-9)/6)*halus((34-y)/6)).astype(F); blk = halus((-z-4)/6)*halus((12-y)/8); g.d = (g.d-blk*.38*np.sin(.95*x+.5*np.sin(.3*y))).astype(F)
-    g.potong(lonjong((0, 16.9, 21.0), (12.7, 11.9, 20.6), 2.2), 2.0); g.potong(lonjong((0, 20.2, -.8), (14.5, 13.5, 13.2), 2.2), .2); return g
-def ciput(h=.26): g = Kisi((-17, 12, -14), (17, 37, 18), h); g.tambah(elips((0, 20.9, -1.2), (15.4, 14.4, 14.9))); g.potong(lonjong((0, 16.2, 18), (12.4, 11.7, 18.2), 2.2), .8); g.iris(lambda x, y, z: (18-y)+0*x+0*z, 1.); return g
+    g.potong(lonjong((0, 16.7, 21.0), (14.3, 12.0, 20.4), 2.25), 1.8); g.potong(lonjong((0, 20.2, -.8), (14.5, 13.5, 13.2), 2.2), .2); return g
+def ciput(h=.26): g = Kisi((-17, 12, -14), (17, 37, 18), h); g.tambah(elips((0, 20.9, -1.2), (15.4, 14.4, 14.9))); g.potong(lonjong((0, 16.0, 18), (14.0, 11.8, 18.0), 2.25), .8); g.iris(lambda x, y, z: (18-y)+0*x+0*z, 1.); return g
 def badan_naya(): a, b = ruas((-7.0, -3.9, -.2), 4.6, (7.0, -3.9, -.2), 4.6), lonjong((0, -11.4, .2), (9.7, 14.0, 7.3), 2.6, 2.2); return lambda x, y, z: smin(a(x, y, z), b(x, y, z), 3.4)
 def gamis(h=.27):
     g = Kisi((-15, -43, -13), (15, 3, 14), h); S, x, y, z = g.ptg(); r = lambda b: rok_f(x, y, z, -11., -41., (9.4, 7.3), (11.2, 10.2), 7, .85)+b; d = smin(badan_naya()(x, y, z), smax(r(0), y+10, .6), 1.6); d = smax(d, (-41.2-y)+0*d, .7); d = smax(d, -smax(r(1.4), y+40.2, .3), .3); g.d = d.astype(F); return g
@@ -166,11 +184,11 @@ def kaus(h=.28):
     g = Kisi((-13, -26, -10), (13, 5, 11), h); S, x, y, z = g.ptg(); d = badan_f()(x, y, z)+1.05; d = smax(d, (-24.2-y)+0*d, .8); rho = np.sqrt(x**2+((z+.1)*1.05)**2); d = smin(d, ruas((0, -4, -.2), 6.6, (0, -.2, -.3), 5.4)(x, y, z), 2.); d = smax(d, (y-.35+.06*z)+0*d, .5); d = smin(d, np.sqrt((rho-5.05)**2+((y-.35+.10*z)*.9)**2)-.74, .30); g.d = (d+.20*np.sin(.95*y+.35*x+.8*np.sin(.45*x))*np.clip((-y-6)/8, 0, 1)).astype(F); return g
 def celana(h=.28):
     g = Kisi((-14, -40, -11), (14, -19, 12), h); g.tambah(elips((0, -23.6, 0), (10.4, 5.4, 7.2)))
-    for sg in (-1, 1): g.tambah(ruas((sg*4.9, -24, 0), 5.6, (sg*5.35, -34.6, .2), 5.05), 1.6)
+    for sg in (-1, 1): g.tambah(ruas((sg*4.9, -24, 0), 5.6, (sg*5.5, -35.4, .1), 5.35), 1.6)
     g.tambah(ruas((0, -26, .2), 3.6, (0, -31.0, .2), 2.6), 2.2)                                          # selangkangan tertutup
-    S, x, y, z = g.ptg(); lx = np.abs(x); u = np.arctan2(lx-5.4, z); lip = np.sin(1.75*y+1.5*np.sin(u+.6)+.5*np.sin(2.3*u))*np.exp(-((y+34.4)/3.2)**2)*.42+.18*np.sin(.9*y+1.4*lx)*np.clip((-y-22)/4, 0, 1); lip = lip*np.clip((lx-1.0)/2.5, 0, 1); g.d = (g.d-lip).astype(F); g.iris(lambda x, y, z: (-37.0-y)+0*x+0*z, .7); saku = smax(smax(np.abs(lx-9.6)-1.6, np.abs(y+29.5)-2.4, .6), g.d-.42, .3); g.d = np.minimum(g.d, smin(g.d, saku.astype(F), .15)).astype(F); return g
+    S, x, y, z = g.ptg(); lx = np.abs(x); u = np.arctan2(lx-5.4, z); lip = np.sin(1.75*y+1.5*np.sin(u+.6)+.5*np.sin(2.3*u))*np.exp(-((y+34.4)/3.2)**2)*.42+.18*np.sin(.9*y+1.4*lx)*np.clip((-y-22)/4, 0, 1); lip = np.maximum(lip, -.12)*np.clip((lx-1.0)/2.5, 0, 1)*np.clip((y+35.2)/1.2, 0, 1); g.d = (g.d-lip).astype(F); g.iris(lambda x, y, z: (-36.6-y)+0*x+0*z, .5); rho = np.sqrt((lx-5.5)**2+(z-.1)**2); gulung = smax(rho-5.98-.10*np.sin(3*u+.8), np.abs(y+36.0+.12*np.sin(2*u))-1.25, .7); g.d = smin(g.d, gulung.astype(F), .12).astype(F); saku = smax(smax(np.abs(lx-9.6)-1.6, np.abs(y+29.5)-2.4, .6), g.d-.42, .3); g.d = np.minimum(g.d, smin(g.d, saku.astype(F), .15)).astype(F); return g
 def bot(h=.24, sol=False, tali=False):
-    g = Kisi((-14, -46, -9), (14, -33, 14), h); S, x, y, z = g.ptg(); X = np.abs(x); d = smin(ruas((5.6, -35.0, -.2), 4.9, (5.7, -39.0, -.2), 4.7)(X, y, z), elips((5.8, -40.8, 3.0), (4.75, 3.9, 7.7))(X, y, z), 2.4)
+    g = Kisi((-14, -46, -9), (14, -33, 14), h); S, x, y, z = g.ptg(); X = np.abs(x); d = smin(ruas((5.55, -35.0, -.1), 4.35, (5.7, -39.0, -.2), 4.6)(X, y, z), elips((5.8, -40.8, 3.0), (4.75, 3.9, 7.7))(X, y, z), 2.4)
     if sol: d = smax(smax(d-.50, np.abs(y+43.1)-1.05, .45), -50+0*d, .1); d = d+.12*np.abs(np.sin(1.9*np.arctan2(X-5.8, z-2)*3))*(np.abs(y+43.1) < .7)
     elif tali:
         d2 = np.full(g.d.shape, 50, F)

@@ -21,7 +21,7 @@ const status = h('p.atas__status', {}); const atas = document.getElementById('at
 const perbarui = () => status.replaceChildren(ikon('api'), h('span', {}, h('strong', {}, String(beruntun())), ' hari'), h('span', {}, h('strong', {}, String(D().xp)), ' XP')); perbarui(); saatBerubah(perbarui);
 menu.append(h('a.merek.merek--rel', { href: '#/', 'aria-label': 'Jemari, ke beranda' }, lambang()), ...MENU.map(([n, u, t, i]) => h('a.menu__butir', { href: u, 'data-n': n }, ikon(i), h('span', {}, t))));
 
-aturGaya({ tokoh: D().atur.tokoh, kulit: D().atur.kulit, kidal: D().atur.kidal, kepala: D().atur.kepala || {} });
+aturGaya({ tokoh: D().atur.tokoh, kulit: D().atur.kulit, kidal: D().atur.kidal, kepala: D().atur.kepala || {}, jari: D().atur.jari });
 let kini = null, pertama = true;
 function arahkan() {
   const jalur = location.hash.replace(/^#/, ''); let r = null; for (const [re, f] of RUTE) { const m = jalur.match(re); if (m) { r = f(m); break; } }
