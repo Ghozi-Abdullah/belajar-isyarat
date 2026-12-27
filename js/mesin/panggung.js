@@ -186,7 +186,7 @@ export function berdiri(halo = false) {
   for (const [k, s] of [['R', -1], ['L', 1]]) { if (halo && k === 'R') { p.R.p = [-17.5, -2.5, 9]; continue; } const f = norm([s * 0.1, -0.98, 0.14]), n = tegak(norm([-s * 0.97, 0, -0.1]), f); Object.assign(p[k], { q: qAxes(cross(f, n), f, n), p: [14.8 * s, -18.4, 2.6], siku: [[0.3, -0.2, -1], [0.3, -0.2, -1], 0] }); }
   return Object.assign(p, { pendek: halo ? 0.62 : 0.555, skala: halo ? 0.80 : 0.66 });
 }
-export const KAMERA_FOTO = { target: [0, 1.2, 0], tinggi: 93, yaw: -0.16, pitch: 0.045, fov: 16 };
+export const KAMERA_FOTO = { target: [0, 0.8, 0], tinggi: 94, yaw: -0.16, pitch: 0.045, fov: 16 };
 export async function fotoPeraga(nama, W = 400, H = 600) {
   await muatPeraga(nama); if (!g?.paket.has(nama)) return null;
   const gy = { ...gaya, tokoh: nama }; pasangMuka(MUKA.senyum, 1, [0, 0], gy); const r = g.render(susun({ ...berdiri(), buka: 1 }, gy), KAMERA_FOTO, W * 2, H * 2); if (!r) return null;

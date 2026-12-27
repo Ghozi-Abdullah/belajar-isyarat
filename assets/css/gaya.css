@@ -66,7 +66,7 @@ label{font-weight:700}
 .pembuka .judul-besar{font-size:var(--t5);max-inline-size:13ch}
 .pembuka .tombol:not(.tombol--garis){background:var(--tinta);color:#fff;box-shadow:0 5px 0 #FF5A5F}.pembuka .tombol:not(.tombol--garis):hover{background:#382A72}.pembuka .tombol:not(.tombol--garis):active{box-shadow:0 1px 0 #FF5A5F}
 .pembuka__panggung{position:relative;block-size:clamp(19rem,88vw,27rem);margin-inline:calc(var(--tepi)*-1)}
-.pembuka__panggung .panggung{border-radius:0;background:radial-gradient(ellipse 58% 64% at 58% 52%,#FFFCF6 0,#FFF3DC 32%,#FFE6B0 62%,rgb(255 211 97/0))}
+.pembuka__panggung .panggung{border-radius:0;background:radial-gradient(ellipse 58% 50% at 58% 52%,#FFFCF6 0,#FFF3DC 32%,#FFE6B0 62%,rgb(255 211 97/0))}
 .pembuka__label{position:absolute;inset:auto 0 var(--s3);display:grid;justify-items:center;gap:var(--s1);pointer-events:none}
 .pembuka__baris{display:flex;align-items:center;gap:var(--s2)}.pembuka__baris .alat{pointer-events:auto}
 .pembuka__ket{background:var(--putih);border:2.5px solid var(--tinta);border-radius:1rem;padding:.2rem var(--s3);min-block-size:2.75rem;display:grid;grid-auto-flow:column;gap:.35ch;align-items:center;font-size:1rem;line-height:1.4}

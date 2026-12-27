@@ -42,12 +42,12 @@ vec3 garis(float u, out vec3 T){
 float lebar(float u, float v){
   float r = mix(4.75, 4.3, smoothstep(.08, .36, u)); r += uGembung.x * exp(-pow((u - .74) / .13, 2.)); r = mix(r, 3.46, smoothstep(.80, .886, u));
   r += (.20 * sin(u * 104. + 1.7 * cos(v + 1.)) + .13 * sin(u * 61. - 2.3 * sin(v))) * exp(-pow((u - .835) / .045, 2.)) + uTekuk * (.40 * sin((u - .5) * 58. + .7 * sin(v)) * (.5 + .5 * cos(v)) - .25 * cos(v)) * exp(-pow((u - .5) / .09, 2.)) + .10 * sin(u * 33. + 2. * cos(v - .8)) * smoothstep(.10, .25, u) * (1. - smoothstep(.70, .85, u));
-  r += uGembung.y * smoothstep(.888, .902, u) * (1. - smoothstep(.972, .986, u)); r = mix(r, 1.7, smoothstep(.982, 1., u)); return r * sqrt(clamp(1. - pow(1. - min(u / .135, 1.), 2.), 0.004, 1.));
+  r += uGembung.y * smoothstep(.888, .902, u) * (1. - smoothstep(.972, .986, u)); r = mix(r, .4, smoothstep(.980, 1., u)); return r * sqrt(clamp(1. - pow(1. - min(u / .135, 1.), 2.), 0.004, 1.));
 }
 vec3 kulit(float u, float v){ vec3 T, c = garis(clamp(u, 0., 1.), T), N = cross(uBidang, T); return c + lebar(u, v) * (cos(v) * N + sin(v) * uBidang); }
 void main(){
   float u = aUV.x, v = aUV.y * 6.2831853, e = u > .5 ? -.004 : .004, m = step(.8955, u); vec3 p = kulit(u, v), du = (kulit(u + e, v) - p) / e, dv = kulit(u, v + .05) - p;
-  vWarna = mix(uBaju, uBajuManset, m); vBahan = mix(uKain, uManset, m); vUV = vec2(v * 4.1, u * 31.); vAO = mix(.62, 1., smoothstep(.0, .16, u)) * (1. - .55 * smoothstep(.985, 1., u)) * (1. - .42 * exp(-pow((u - .889) / .009, 2.))); vAsal = vec3(0.); vNa = vec3(0.); vSj = -9.; vJari = 0; vJenis = 3; vE = vec3(1.); vA = vec3(0.);
+  vWarna = mix(uBaju, uBajuManset, m); vBahan = mix(uKain, uManset, m); vUV = vec2(v * 4.1, u * 31.); vAO = mix(.62, 1., smoothstep(.0, .16, u)) * (1. - .88 * smoothstep(.976, .992, u)) * (1. - .42 * exp(-pow((u - .889) / .009, 2.))); vAsal = vec3(0.); vNa = vec3(0.); vSj = -9.; vJari = 0; vJenis = 3; vE = vec3(1.); vA = vec3(0.);
   selesai(p, normalize(cross(dv, du)));
 }`;
 const FS = `#version 300 es
@@ -103,6 +103,7 @@ void main(){
   if (tk == 1) { vec3 T = normalize(vA - n * dot(vA, n)); float a = dot(T, normalize(hv + n * .30)), a2 = dot(T, normalize(hv - n * .10)); c += (dasar * .55 + .45) * (pow(sqrt(max(0., 1. - a * a)), 46.) * .12 + pow(sqrt(max(0., 1. - a2 * a2)), 10.) * .05) * terang * terang * kilap; }
   else c += (pow(max(dot(n, hv), 0.), mix(90., 8., kasar)) * mix(.42, .07, kasar) + pow(1. - dv, 5.) * .10) * kilap * terang * (1. - bola);
   c += (tk > 1 ? dasar * .30 : vec3(.07)) * pow(1. - dv, 3.) * terang * (vJenis == 2 ? .4 : 1.) * (1. - bola);   // serat kain dan bulu halus menangkap cahaya di tepi
+  if (vJenis == 3) c *= mix(vec3(.24, .19, .17), vec3(1.), smoothstep(.12, .50, vAO));   // bagian dalam manset
   c = (1. - exp(-1.78 * c)) / .925; o = vec4(pow(min(c, 1.), vec3(1. / 2.2)), 1.);
 }`;
 // Alis: kepala digambar sekali lagi sedikit lebih dekat ke kamera, hanya piksel alisnya
