@@ -183,7 +183,7 @@ export const muatPeraga = (n) => siapkan().then((ok) => ok && muatTokoh(n)).catc
 export const warnaBawaan = (n) => gaya.kulit === 'kuning' && (gaya.kepala[n] || KEPALA_AWAL[n]) === KEPALA_AWAL[n];
 export function berdiri(halo = false) {
   const G = new Gerak({ id: 'berdiri', langkah: [['', [halo ? { R: 'lima u f samping+0,3,0 @telapak' } : { R: '-', L: '-' }]]] }), p = G.pose(G.inti - 0.01);
-  for (const [k, s] of [['R', -1], ['L', 1]]) { if (halo && k === 'R') { p.R.p = [-17.5, -2.5, 9]; continue; } const f = norm([s * 0.1, -0.98, 0.14]), n = tegak(norm([-s * 0.97, 0, -0.1]), f); Object.assign(p[k], { q: qAxes(cross(f, n), f, n), p: [13.9 * s, -18.6, 1.6], siku: [[0.3, -0.2, -1], [0.3, -0.2, -1], 0] }); }
+  for (const [k, s] of [['R', -1], ['L', 1]]) { if (halo && k === 'R') { p.R.p = [-17.5, -2.5, 9]; continue; } const f = norm([s * 0.1, -0.98, 0.14]), n = tegak(norm([-s * 0.97, 0, -0.1]), f); Object.assign(p[k], { q: qAxes(cross(f, n), f, n), p: [14.8 * s, -18.4, 2.6], siku: [[0.3, -0.2, -1], [0.3, -0.2, -1], 0] }); }
   return Object.assign(p, { pendek: halo ? 0.62 : 0.555, skala: halo ? 0.84 : 0.74 });
 }
 export const KAMERA_FOTO = { target: [0, 1.2, 0], tinggi: 93, yaw: -0.16, pitch: 0.045, fov: 16 };

@@ -13,14 +13,14 @@ Situs untuk belajar bahasa isyarat Indonesia dari nol, lewat tiga peraga 3D berg
 - **Delapan jenis latihan**: menebak arti, memilih isyarat, memasangkan, mengurutkan gerak, membaca ejaan, memahami kalimat, menyusun kalimat, dan bercermin dengan kamera.
 - **Ulangan berjarak** supaya isyarat yang sering keliru muncul lebih sering.
 - **Kamus** dengan pencarian, dan halaman **Eja** yang mengeja nama apa pun lalu bisa dibagikan lewat tautan.
-- **Tiga peraga**: Raka (laki-laki), Naya (perempuan, berhijab), dan Lila (perempuan), dengan empat warna kulit dan lima warna rambut atau kerudung.
+- **Tiga peraga**: Raka (laki-laki), Naya (perempuan, berhijab), dan Lila (perempuan), dengan empat warna kulit dan lima warna rambut atau kerudung. Rambutnya dibentuk helai demi helai, dan bajunya punya tekstur rajut, rib, dan katun.
 - Mode kidal, dan bisa dipakai tanpa internet setelah dibuka sekali.
 
 Progres disimpan di perangkat pengguna. Tidak ada akun, dan gambar kamera tidak direkam atau dikirim.
 
 ## Teknologi
 
-HTML, CSS, dan JavaScript murni tanpa framework. Peraga digambar langsung dengan WebGL2: kerangka tangan 20 sendi, lengan memakai inverse kinematics dua ruas, dan pencahayaan studio dengan pantulan softbox serta bayangan lembut. Tidak ada proses build.
+HTML, CSS, dan JavaScript murni tanpa framework. Peraga digambar langsung dengan WebGL2: kerangka tangan 20 sendi, lengan memakai inverse kinematics dua ruas, serta pencahayaan studio dengan bayangan lembut dan tekstur kain yang dihitung langsung di kartu grafis. Tidak ada proses build.
 
 | Folder | Isi |
 |---|---|
@@ -53,11 +53,11 @@ Urutannya: bentuk tangan, arah jari, arah telapak, tempat, lalu bagian tangan ya
 
 ## Memahat ulang peraga
 
-Raka, Naya, dan Lila dibuat dari nol dengan Python, bukan diunduh. Bentuknya ditulis sebagai rumus di `alat/tokoh/tokoh.py` dan `alat/tokoh/tangan.py`, lalu dikemas menjadi berkas kecil yang dibaca situs.
+Raka, Naya, dan Lila dibuat dari nol dengan Python, bukan diunduh. Bentuknya ditulis sebagai rumus di `alat/tokoh/tokoh.py` (kepala, rambut, baju) dan `alat/tokoh/tangan.py`, lalu dikemas menjadi berkas kecil yang dibaca situs.
 
 ```bash
-pip install numpy scipy scikit-image fast-simplification
-python alat/tokoh/kemas.py raka naya lila tangan   # beberapa menit
+pip install numpy scipy scikit-image fast-simplification embreex
+python alat/tokoh/kemas.py raka naya lila tangan   # sekitar satu menit
 python alat/tokoh/tempat.py                        # memperbarui titik sentuh tangan ke wajah dan badan
 ```
 

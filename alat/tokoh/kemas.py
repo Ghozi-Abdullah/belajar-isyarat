@@ -1,64 +1,40 @@
-"""Mengemas pahatan menjadi berkas biner kecil untuk web, lengkap dengan bayangan lipatan (AO) dan titik sentuh tubuh.
+"""Mengemas pahatan menjadi berkas biner kecil untuk web, lengkap dengan bayangan lipatan dan titik sentuh tubuh.
 Pakai: python alat/tokoh/kemas.py [raka naya lila tangan]"""
 from tokoh import *
-import tangan, json, gzip, sys, os
+import tangan, json, gzip, sys, os, time
 from pathlib import Path
 OUT = Path(os.environ.get('KELUARAN') or Path(__file__).resolve().parents[2]/'assets'/'tokoh'); OUT.mkdir(parents=True, exist_ok=True)
-MAT = dict(kulit=0, rambut=1, hias=2, jaket=3, kaus=4, celana=5, bot=6, sol=7, kancing=8)
-BADAN = [('leher', leher, 'kulit', 420), ('jaket', jaket, 'jaket', 7600), ('kancing', kancing, 'kancing', 620), ('kaus', kaus, 'kaus', 1500), ('celana', celana, 'celana', 1700), ('bot', bot, 'bot', 2100), ('sol', lambda: bot(sol=True), 'sol', 900)]
-KEPALA = dict(raka=[('kepala', kepala, 'kulit', 3600), ('rambut', rambut_raka, 'rambut', 12500)], naya=[('kepala', lambda: kepala(telinga=False), 'kulit', 2600), ('kerudung', kerudung, 'rambut', 6500), ('ciput', ciput, 'hias', 900)], lila=[('kepala', kepala, 'kulit', 3600), ('rambut', rambut_lila, 'rambut', 11500), ('ikat', ikat_lila, 'hias', 900)])
-simpan = {}
-def kisi(nama, f):
-    if nama not in simpan: simpan[nama] = f()
-    return simpan[nama]
-def ruang(daftar, h=.4):
-    """Jarak ke permukaan terdekat dari gabungan semua bagian, di luar badan"""
-    U = Kisi((-27, -44, -26), (27, 49, 27), h); S, x, y, z = U.ptg(); X = np.stack(np.broadcast_arrays(x, y, z), -1).reshape(-1, 3); d = np.full(len(X), 50, F)
-    for g in daftar: hi = g.lo+(g.n-1)*g.h; m = np.all((X >= g.lo) & (X <= hi), 1); d[m] = np.minimum(d[m], g.nilai(X[m]))
-    isi = d.reshape(U.n) < 0; U.d = (ndi.distance_transform_edt(~isi)*h-.5*h).astype(F); return U
-def teduh(U, V, N):
-    a = np.where(np.abs(N[:, 1:2]) < .9, np.array([[0, 1., 0]]), np.array([[1., 0, 0]])); T = np.cross(a, N); T /= np.linalg.norm(T, axis=1, keepdims=True); B = np.cross(N, T); jml = np.zeros(len(V)); bb = 0
-    for miring, n in ((0, 1), (38, 6), (64, 8)):
-        for i in range(n):
-            f = 2*math.pi*i/max(n, 1)+miring; c, s = math.cos(math.radians(miring)), math.sin(math.radians(miring)); D = c*N+s*(math.cos(f)*T+math.sin(f)*B); lihat = np.ones(len(V))
-            for t in (.7, 1.3, 2.2, 3.5, 5.5, 8.5, 12.5): lihat = np.minimum(lihat, np.clip((U.nilai(V+N*.25+D*t)+.12*t)/(t*.52), 0, 1))
-            jml += lihat*c; bb += c
-    return np.clip(jml/bb, 0, 1)
 def urut(T, nv):
     """Urutkan segitiga menurut simpul terkecil supaya berkas lebih mudah dimampatkan, dan nomori ulang simpul menurut pemakaian"""
-    peta = np.full(nv, -1); k = 0; T = T[np.argsort(T.min(1))]
+    peta = np.full(nv, -1); k = 0; T = T[np.argsort(T.min(1), kind='stable')]
     for i in T.ravel():
         if peta[i] < 0: peta[i] = k; k += 1
     return peta[T], np.argsort(peta)[np.sum(peta < 0):] if (peta < 0).any() else np.argsort(peta)
-def tulis(nama, potong, info, ekstra=None):
-    lo = np.array([-27, -46, -27.]) if ekstra is None else np.array([-11, -6, -6.]); uk = np.array([54, 96, 54.]) if ekstra is None else np.array([23, 29, 13.]); badan = []; kepala_ = dict(info, lo=lo.tolist(), uk=uk.tolist(), bagian=[]); s = 0
+def pangkas(p, A):
+    """Buang segitiga yang tertimbun: tidak ada sinar yang lolos dari ketiga sudut maupun titik tengahnya, jadi tidak mungkin terlihat"""
+    T = p['T']; ada = (p['lolos'][T] > 0).any(1); c = np.flatnonzero(~ada); V, N = p['V'], p['N']
+    for b in ((1/3, 1/3, 1/3), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6)): n = np.tensordot(b, N[T[c]], (0, 1)); n /= np.linalg.norm(n, axis=1, keepdims=True)+1e-9; ada[c] |= teduh(A, np.tensordot(b, V[T[c]], (0, 1)), n, 64)[1] > 0
+    for _ in range(1): v = np.zeros(len(V), bool); v[T[ada]] = True; ada |= v[T].any(1)      # sisakan pinggiran supaya tidak ada celah
+    T = T[ada]; pakai = np.unique(T); peta = np.full(len(V), -1); peta[pakai] = np.arange(len(pakai)); return dict(p, T=peta[T], **{k: p[k][pakai] for k in 'VNabs'})
+def tulis(nama, potong, info, tangan_=False):
+    lo, uk = (np.array([-11, -6, -6.]), np.array([23, 29, 13.])) if tangan_ else (np.array([-30, -46, -30.]), np.array([60, 96, 60.])); badan = []; kp = dict(info, lo=lo.tolist(), uk=uk.tolist(), bagian=[]); s = 0
     for p in potong:
-        V, T, N = p['V'], p['T'], p['N']; T, o = urut(T, len(V)); V, N = V[o], N[o]; n = len(V); q = np.round((V-lo)/uk*65535).astype('<u2'); a = np.zeros((n, 12 if ekstra is None else 20), 'u1'); a[:, :6] = q.view('u1').reshape(n, 6); a[:, 6] = p['a'][o]; a[:, 7] = p['b'][o]; a[:, 8:11] = np.round(np.clip(N, -1, 1)*127).astype('i1').view('u1')
-        if ekstra is not None: a[:, 12:16] = p['I'][o]; w = np.floor(p['w'][o]*255); w[:, 0] += 255-w.sum(1); a[:, 16:20] = w
-        t = T.ravel().astype(np.int32); d = np.diff(t, prepend=0); z = ((d << 1) ^ (d >> 31)).astype('<u2'); assert n < 32768
-        va = a.T.copy()                                                                      # disimpan per kolom supaya mampat
-        kepala_['bagian'].append(dict(nama=p['nama'], n=n, i=len(t), pos=s)); badan += [va.tobytes(), z.view('u1').reshape(-1, 2).T.tobytes()]; s += va.nbytes+z.nbytes
-    js = json.dumps(kepala_, separators=(',', ':')).encode(); js += b' '*(-len(js) % 4); isi = len(js).to_bytes(4, 'little')+js+b''.join(badan); m = gzip.compress(isi, 9, mtime=0); open(f'{OUT}/{nama}.bin', 'wb').write(m); print(nama, 'mentah', len(isi)//1024, 'KB, mampat', len(m)//1024, 'KB', [(b['nama'], b['n'], b['i']//3) for b in kepala_['bagian']], flush=True)
-def tempat(kp, bd, kl):
-    """Titik sentuh untuk tangan kanan: tembak sinar ke permukaan"""
-    def sinar(G, asal, arah):
-        p = np.array(asal, float); u = lnorm(arah)
-        for _ in range(900):
-            d = min(float(g.nilai(p[None])[0]) if np.all((p >= g.lo) & (p <= g.lo+(g.n-1)*g.h)) else 50 for g in G)
-            if d < .03: break
-            p = p+u*min(max(d*.6, .03), .5)
-        return [round(float(v), 2) for v in p]
-    depan = lambda G, x, y: sinar(G, (x, y, 26), (0, 0, -1)); semua = kp+bd
-    return dict(dahi=depan(kp, 0, 24.6), dahiKanan=depan(kp, -6.6, 24.6), pelipis=sinar(kp, (-26, 22.8, 9.5), (.86, -.02, -.42)), telinga=sinar(kp, (-26, 15.2, -.6), (1, 0, 0)), pipi=depan([kl], -8.0, 11.6), hidung=depan([kl], 0, 12.7), mata=depan([kl], -6.5, 17.2), mulut=depan([kl], 0, 9.3), dagu=depan(semua, 0, 6.3), leher=depan(semua, 0, 1.6), ubun=sinar(kp, (0, 48, 5.5), (0, -1, 0)), bahu=depan(semua, -9.0, -2.2), bahuLain=depan(semua, 9.0, -2.2), dada=depan(semua, 0, -9), dadaKanan=depan(semua, -5.8, -8), dadaKiri=depan(semua, 5.8, -8), perut=depan(semua, 0, -18), pinggang=[-12.5, -19, 5], netral=[-16.5, -9.5, 18.5], tengah=[0, -9.5, 21.5], samping=[-21, -4, 15])
+        V, T, N = p['V'], p['T'], p['N']; T, o = urut(T, len(V)); V, N = V[o], N[o]; n = len(V); assert n < 65536 and V.min() > -46; q = np.round((V-lo)/uk*65535).astype('<u2'); a = np.zeros((n, 20 if tangan_ else 14), 'u1'); a[:, :6] = q.view('u1').reshape(n, 6); a[:, 6] = p['a'][o]; a[:, 7] = p['b'][o]; a[:, 8:11] = np.round(np.clip(N, -1, 1)*127).astype('i1').view('u1')
+        if tangan_: a[:, 12:16] = p['I'][o]; w = np.floor(p['w'][o]*255); w[:, 0] += 255-w.sum(1); a[:, 16:20] = w
+        else: a[:, 11:13] = p['s'][o]
+        t = T.ravel().astype(np.int32); d = np.diff(t, prepend=0); z = ((d << 1) ^ (d >> 31)); assert z.max() < 65536, z.max(); z = z.astype('<u2'); va = a.T.copy(); kp['bagian'].append(dict(nama=p['nama'], n=n, i=len(t), pos=s)); badan += [va.tobytes(), z.view('u1').reshape(-1, 2).T.tobytes()]; s += va.nbytes+z.nbytes
+    js = json.dumps(kp, separators=(',', ':')).encode(); js += b' '*(-len(js) % 4); isi = len(js).to_bytes(4, 'little')+js+b''.join(badan); m = gzip.compress(isi, 9, mtime=0); (OUT/f'{nama}.bin').write_bytes(m); print(nama, 'mentah', len(isi)//1024, 'KB, mampat', len(m)//1024, 'KB', [(b['nama'], b['n'], b['i']//3) for b in kp['bagian']], flush=True)
+def tempat(KP, SM, KL):
+    """Titik sentuh untuk tangan kanan: tembak sinar ke permukaan. KP kepala, SM semua, KL kulit wajah"""
+    def sinar(A, asal, u): u = lnorm(u); d = float(A.jarak([asal], [u])[0]); return [round(float(v), 2) for v in np.array(asal)+u*min(d, 60)]
+    depan = lambda A, x, y: sinar(A, (x, y, 40), (0, 0, -1))
+    return dict(dahi=depan(KP, 0, 23.6), dahiKanan=depan(KP, -6.6, 23.8), pelipis=sinar(KP, (-40, 21.6, 14.5), (.90, -.01, -.42)), telinga=sinar(KP, (-40, 14.6, -.8), (1, 0, 0)), pipi=depan(KL, -8.0, 11.0), hidung=depan(KL, 0, 11.9), mata=depan(KL, -6.4, 16.0), mulut=depan(KL, 0, 8.9), dagu=depan(SM, 0, 6.0), leher=depan(SM, 0, 1.6), ubun=sinar(KP, (0, 60, 5.5), (0, -1, 0)), bahu=depan(SM, -9.0, -2.2), bahuLain=depan(SM, 9.0, -2.2), dada=depan(SM, 0, -9), dadaKanan=depan(SM, -5.8, -8), dadaKiri=depan(SM, 5.8, -8), perut=depan(SM, 0, -18), pinggang=[-12.5, -19, 5])
 if __name__ == '__main__':
-    pilih = sys.argv[1:] or ['raka', 'naya', 'lila', 'tangan']; t0 = time.time()
+    pilih = sys.argv[1:] or ['raka', 'naya', 'lila', 'tangan']; t0 = time.time(); import rupa
     if 'tangan' in pilih:
-        g, Q = tangan.bangun(); V, T, N = g.jaring(6000, .5); I, w, jari, sj = tangan.tulang(V, Q, T); print('tangan segitiga', len(T)); tulis('tangan', [dict(nama='tangan', V=V, T=T, N=N, a=jari.astype('u1'), b=np.clip(np.round((sj+8)*16), 0, 255).astype('u1'), I=I.astype('u1'), w=w)], {}, True)
+        g, Q = tangan.bangun(); V, T, N = g.jaring(6000, .5); I, w, jari, sj = tangan.tulang(V, Q, T); tulis('tangan', [dict(nama='tangan', V=V, T=T, N=N, a=jari.astype('u1'), b=np.clip(np.round((sj+8)*16), 0, 255).astype('u1'), I=I.astype('u1'), w=w)], {}, True)
     for n in [p for p in pilih if p != 'tangan']:
-        K = [(a, kisi((n if a in ('rambut', 'kepala') else '')+a, f), m, t) for a, f, m, t in KEPALA[n]]; B = [(a, kisi(a, f), m, t) for a, f, m, t in BADAN]; U = ruang([q[1] for q in K+B]); potong = []
-        for nama, isi in (('kepala', K), ('badan', B)):
-            VV, TT, NN, A, M = [], [], [], [], []; s = 0
-            for a, g, m, t in isi:
-                V, T, N = g.jaring(t, .5 if a in ('rambut', 'jaket', 'kancing') else .7); ao = teduh(U, V, N); d = U.nilai(V+N*.9); VV.append(V); TT.append(T+s); NN.append(N); A.append(ao); M.append(np.full(len(V), MAT[m])); s += len(V)
-            potong.append(dict(nama=nama, V=np.concatenate(VV), T=np.concatenate(TT), N=np.concatenate(NN), a=np.concatenate(M).astype('u1'), b=np.round(np.concatenate(A)*255).astype('u1')))
-        tulis(n, potong, dict(tempat=tempat([q[1] for q in K], [q[1] for q in B], K[0][1]))); print('   ', n, round(time.time()-t0, 1), 's', flush=True)
+        bagian = {k: [(m, M) for m, M in rupa.rupa(n, k)] for k in ('kepala', 'badan')}; semua = [M for k in bagian for m, M in bagian[k]]; VA, TA, _, _ = gabung(semua); A = Sinar(VA, TA); potong = []
+        for k, isi in bagian.items():
+            V, T, N, S = gabung([M for m, M in isi]); a = np.concatenate([np.full(len(M[0]), m) for m, M in isi]); ao, lolos = teduh(A, V, N, 160); potong.append(dict(lolos=lolos, nama=k, V=V, T=T, N=N, a=a.astype('u1'), b=np.round(ao*255).astype('u1'), s=np.round(np.clip(S, 0, 1)*255).astype('u1'))); potong[-1] = pangkas(potong[-1], A)
+        q = lambda L: Sinar(*gabung(L)[:2]); tulis(n, potong, dict(tempat=dict(puncak=[0, round(float(max(M[0][:, 1].max() for m, M in bagian['kepala'])), 1), 0], **tempat(q([M for m, M in bagian['kepala']]), A, q([bagian['kepala'][0][1]]))))); print('   ', n, round(time.time()-t0, 1), 's', flush=True)

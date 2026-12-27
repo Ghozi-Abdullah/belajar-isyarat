@@ -1,5 +1,5 @@
 // Luring sederhana: utamakan jaringan supaya pembaruan langsung terasa, pakai simpanan saat tidak ada sinyal.
-const SIMPANAN = 'jemari-2';
+const SIMPANAN = 'jemari-3';
 const INTI = ['./', 'index.html', 'assets/css/gaya.css', 'assets/fonts/gabarito.woff2', 'assets/fonts/atkinson-next.woff2', 'assets/img/ikon.svg',
   'js/utama.js', 'js/komponen.js', 'js/simpan.js', 'js/soal.js', 'js/data/bentuk.js', 'js/data/huruf.js', 'js/data/kata.js', 'js/data/sibi.js', 'js/data/katalog.js', 'js/data/kurikulum.js', 'js/data/tempat.js',
   'js/mesin/mat.js', 'js/mesin/tangan.js', 'js/mesin/gambar.js', 'js/mesin/orang.js', 'js/mesin/gerak.js', 'js/mesin/panggung.js', 'assets/tokoh/tangan.bin', 'assets/tokoh/raka.bin', 'assets/tokoh/naya.bin', 'assets/tokoh/lila.bin', 'assets/img/figur-raka.webp', 'assets/img/figur-naya.webp', 'assets/img/figur-lila.webp',

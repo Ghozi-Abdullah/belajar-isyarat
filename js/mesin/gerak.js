@@ -111,7 +111,7 @@ export class Gerak {
       for (const s of this.seg) { if (s.langkah < 0) continue; for (const [sisi, sg] of [['R', -1], ['L', 1]]) { if (s.b['t' + sisi] === '-') continue; for (const n of ['telapak', 'telunjuk', 'tengah', 'jempol', 'kelingking', 'tumit', 'buku']) P.push(titikDunia(s.b[sisi], n, sg)); } }
       this.titikBingkai = P;
     }
-    const wajah = kepala ? [[-16.5, 14, 0], [16.5, 14, 0], [0, 41, 0], [-19.5, 29, 0], [19.5, 29, 0], [0, -10, 4], [-15, -8, 0], [15, -8, 0]] : [];
+    const wajah = kepala ? [[-16.5, 14, 0], [16.5, 14, 0], [0, tubuh.kini.puncak[1] + .5, 0], [-19.5, 29, 0], [19.5, 29, 0], [0, -10, 4], [-15, -8, 0], [15, -8, 0]] : [];
     const P = [...this.titikBingkai, ...wajah]; if (!P.length) P.push([0, 0, 0]);
     if (this.isyarat.simetris) for (const q of P.slice()) P.push([-q[0] * 0.5, q[1], q[2]]);   // badan tetap kira-kira di tengah
     const cam = { target: [0, 8, 0], tinggi: 80, yaw, pitch };
