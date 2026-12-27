@@ -1,216 +1,166 @@
-// Penggambar kartun 3D (WebGL2): ruas membulat dengan instancing, jaring organik, garis tepi, bayangan satu lampu.
-import { kamera, orto, lihat, m4, norm, mad, len, sub } from './mat.js';
+// Penggambar figur vinil (WebGL2): cahaya studio lembut, kilap softbox, bayangan hangat, dan tangan bertulang.
+import { kamera, orto, lihat, m4, norm, mad } from './mat.js';
 
-const VS_UMUM = `#version 300 es
-precision highp float;
-uniform mat4 uVP; uniform mat4 uLampu; uniform float uTepi; uniform float uSkalaTepi;
-out vec3 vN; out vec3 vP; out vec4 vL; out vec3 vA; out vec3 vB; out vec3 vPd; out vec2 vUV; flat out float vMuka; flat out float vGaris;
+const KELUARAN = `out vec3 vN; out vec3 vP; out vec4 vL; out vec3 vWarna; out vec3 vAsal; out vec3 vNa; out vec3 vBahan; out float vAO; out float vSj; flat out int vJari; flat out int vJenis;
+uniform mat4 uVP; uniform mat4 uLampu;
+void selesai(vec3 p, vec3 n){ vP = p; vN = n; vL = uLampu * vec4(p, 1.); gl_Position = uVP * vec4(p, 1.); }
 `;
-// Setiap ruas = dua bola berjari-jari berbeda yang dihubungkan kulit kerucut. Satu jaring dipakai untuk semua ruas.
-const VS_RUAS = VS_UMUM + `
-layout(location=0) in vec3 aK;            // x: sisi 0/1, y: 0..1 sepanjang tudung, z: sudut keliling
-layout(location=1) in vec4 iP0; layout(location=2) in vec4 iP1;
-layout(location=3) in vec3 iA; layout(location=4) in vec3 iB; layout(location=5) in vec4 iPd;
+const KEPALA = '#version 300 es\nprecision highp float; precision highp int;\n';
+// Kepala dan badan. Kepala berputar pada leher; kain kerudung di bawahnya ikut melentur.
+const VS_DIAM = KEPALA + KELUARAN + `
+layout(location=0) in vec3 aP; layout(location=1) in float aB; layout(location=2) in float aT; layout(location=3) in vec3 aN;
+uniform vec3 uLo; uniform vec3 uUk; uniform mat3 uR; uniform vec3 uPoros; uniform vec3 uGeser; uniform vec2 uLentur; uniform vec3 uWarna[9]; uniform vec2 uBahan[9];
 void main(){
-  vec3 d = iP1.xyz - iP0.xyz; float L = max(length(d), 1e-4); vec3 s = d / L;
-  float cs = clamp((iP0.w - iP1.w) / L, -0.98, 0.98); float ps = acos(cs);
-  float ph = aK.x < 0.5 ? mix(3.14159265, ps, aK.y) : mix(ps, 0.0, aK.y);
-  vec3 h = abs(s.y) < 0.9 ? vec3(0.,1.,0.) : vec3(1.,0.,0.);
-  vec3 e1 = normalize(cross(h, s)); vec3 e2 = cross(s, e1);
-  vec3 n = s * cos(ph) + (e1 * cos(aK.z) + e2 * sin(aK.z)) * sin(ph);
-  vec4 P = aK.x < 0.5 ? iP0 : iP1;
-  vec3 p = P.xyz + n * (P.w + uTepi * uSkalaTepi * min(iPd.w, 1.)); vGaris = iPd.w > 1.5 ? 1. : 0.;
-  vN = n; vP = p; vA = iA; vB = iB; vPd = iPd.xyz; vUV = vec2(0.); vMuka = 0.;
-  vL = uLampu * vec4(p, 1.); gl_Position = uVP * vec4(p, 1.);
+  vec3 a = uLo + aP * uUk; float w = smoothstep(uLentur.x, uLentur.y, a.y); int b = int(aB + .5);
+  vWarna = uWarna[b]; vBahan = vec3(uBahan[b], b == 0 ? 1. : 0.); vAO = aT; vAsal = a; vNa = aN; vSj = -9.; vJari = 0; vJenis = b == 0 ? 1 : 0;
+  selesai(mix(a, uR * (a - uPoros) + uPoros, w) + uGeser, normalize(mix(aN, uR * aN, w)));
 }`;
-const VS_JARING = VS_UMUM + `
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;
-uniform mat3 uR; uniform vec3 uT; uniform vec3 uS; uniform vec3 uA; uniform vec3 uB; uniform vec3 uPd; uniform float uMuka; uniform vec4 uKotakMuka;
+// Tangan: satu jaring utuh yang ditekuk 33 tulang (tiap sendi punya tulang setengah sudut supaya buku jarinya tetap bulat)
+const VS_TANGAN = KEPALA + KELUARAN + `
+layout(location=0) in vec3 aP; layout(location=1) in float aB; layout(location=2) in float aT; layout(location=3) in vec3 aN; layout(location=4) in vec4 aI; layout(location=5) in vec4 aW;
+uniform vec3 uLo; uniform vec3 uUk; uniform vec4 uTulang[99]; uniform mat3 uR; uniform vec3 uT; uniform vec3 uS; uniform vec3 uKulit; uniform vec3 uDalam;
 void main(){
-  vec3 n = normalize(uR * (aN / uS)); vec3 p = uR * (aP * uS) + uT + n * uTepi * uSkalaTepi;
-  vN = n; vP = p; vA = uA; vB = uB; vPd = uPd; vMuka = uMuka; vGaris = 0.;
-  vUV = (aP.xy - uKotakMuka.xy) / uKotakMuka.zw; vPd = uMuka > 0.5 ? aN : uPd;
-  vL = uLampu * vec4(p, 1.); gl_Position = uVP * vec4(p, 1.);
+  vec3 a = uLo + aP * uUk; vec4 r0 = vec4(0.), r1 = vec4(0.), r2 = vec4(0.);
+  for (int i = 0; i < 4; i++) { int k = int(aI[i] + .5) * 3; r0 += aW[i] * uTulang[k]; r1 += aW[i] * uTulang[k + 1]; r2 += aW[i] * uTulang[k + 2]; }
+  vec3 p = vec3(dot(r0, vec4(a, 1.)), dot(r1, vec4(a, 1.)), dot(r2, vec4(a, 1.))), n = vec3(dot(r0.xyz, aN), dot(r1.xyz, aN), dot(r2.xyz, aN));
+  vWarna = mix(uKulit, uDalam, smoothstep(-.1, .75, aN.z)); vBahan = vec3(.85, .30, 1.); vAO = mix(.82, 1., smoothstep(-4., -1.4, a.y)); vAsal = a; vNa = aN; vJari = int(aB + .5); vSj = aT / 16. - 8.; vJenis = 2;
+  selesai(uR * (p * uS) + uT, normalize(uR * (n * sign(uS))));
+}`;
+// Lengan baju: tabung yang mengikuti garis bahu, siku, manset. Lebar, kerutan, dan mansetnya dihitung di sini.
+const VS_LENGAN = KEPALA + KELUARAN + `
+layout(location=0) in vec2 aUV;
+uniform vec3 uA; uniform vec3 uE; uniform vec3 uB; uniform vec3 uBidang; uniform float uTekuk; uniform vec3 uBaju; uniform vec2 uKain;
+vec3 garis(float u, out vec3 T){
+  vec3 a = uE - uA, b = uB - uE; float la = length(a), lb = length(b); a /= la; b /= lb; float c = .46 * min(la, lb); vec3 P = uE - a * c, Q = uE + b * c;
+  float lc = (length(Q - P) + 2. * c) * .5, s = u * (la + lb - 2. * c + lc);
+  if (s < la - c) { T = a; return uA + a * s; } s -= la - c;
+  if (s < lc) { float t = s / lc; T = normalize(mix(a, b, t)); return mix(mix(P, uE, t), mix(uE, Q, t), t); } s -= lc; T = b; return Q + b * s;
+}
+float lebar(float u, float v){
+  float r = mix(4.75, 4.2, smoothstep(.08, .36, u)); r = mix(r, 4.4, smoothstep(.55, .80, u)); r = mix(r, 3.62, smoothstep(.82, .888, u));
+  r += .24 * sin(u * 118. + 1.6 * cos(v + 1.)) * exp(-pow((u - .845) / .035, 2.)) + uTekuk * (.42 * sin((u - .5) * 62.) * (.5 + .5 * cos(v)) - .25 * cos(v)) * exp(-pow((u - .5) / .085, 2.));
+  r += .30 * smoothstep(.890, .902, u) * (1. - smoothstep(.972, .986, u)); r = mix(r, 1.7, smoothstep(.982, 1., u)); return r * sqrt(clamp(1. - pow(1. - min(u / .09, 1.), 2.), 0.004, 1.));
+}
+vec3 kulit(float u, float v){ vec3 T, c = garis(clamp(u, 0., 1.), T), N = cross(uBidang, T); return c + lebar(u, v) * (cos(v) * N + sin(v) * uBidang); }
+void main(){
+  float u = aUV.x, v = aUV.y * 6.2831853, e = u > .5 ? -.004 : .004; vec3 p = kulit(u, v), du = (kulit(u + e, v) - p) / e, dv = kulit(u, v + .05) - p;
+  vWarna = uBaju; vBahan = vec3(uKain, 0.); vAO = mix(.70, 1., smoothstep(.0, .16, u)) * (1. - .55 * smoothstep(.985, 1., u)) * (1. - .28 * exp(-pow((u - .888) / .008, 2.))); vAsal = vec3(0.); vNa = vec3(0.); vSj = -9.; vJari = 0; vJenis = 0;
+  selesai(p, normalize(cross(dv, du)));
 }`;
 const FS = `#version 300 es
-precision highp float; precision highp sampler2DShadow;
-in vec3 vN; in vec3 vP; in vec4 vL; in vec3 vA; in vec3 vB; in vec3 vPd; in vec2 vUV; flat in float vMuka; flat in float vGaris;
-uniform vec3 uArah; uniform vec3 uMata; uniform sampler2DShadow uPeta; uniform sampler2D uWajah; uniform float uTepiGbr; uniform vec3 uTinta;
+precision highp float; precision highp int; precision highp sampler2DShadow;
+in vec3 vN; in vec3 vP; in vec4 vL; in vec3 vWarna; in vec3 vAsal; in vec3 vNa; in vec3 vBahan; in float vAO; in float vSj; flat in int vJari; flat in int vJenis;
+uniform vec3 uArah; uniform vec3 uMata; uniform sampler2DShadow uPeta; uniform sampler2D uWajah; uniform vec4 uKotak; uniform vec4 uBola; uniform vec3 uUjung[5];
 out vec4 o;
+const vec2 CUPLIK[16] = vec2[](vec2(-0.1265, -0.9761), vec2(0.2537, 0.8089), vec2(0.8971, -0.1972), vec2(-0.7123, 0.2940), vec2(0.1768, 0.0000), vec2(-0.2258, 0.2068), vec2(0.0346, -0.3938), vec2(0.2846, 0.3712), vec2(-0.5222, -0.0924), vec2(0.4947, -0.3147), vec2(-0.1655, 0.6155), vec2(-0.3156, -0.6076), vec2(0.6846, 0.2500), vec2(0.3434, -0.7337), vec2(-0.7647, -0.4432), vec2(-0.5475, 0.7788));
+float bayang(float d){
+  vec3 q = vL.xyz * .5 + .5; float b = .0014 + .0035 * (1. - max(d, 0.)), a = .9 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), s = 0.;
+  float ca = cos(a), sa = sin(a); mat2 m = mat2(ca, sa, -sa, ca) * .0115; q.z -= b;
+  for (int i = 0; i < 4; i++) s += textureLod(uPeta, vec3(q.xy + m * CUPLIK[i], q.z), 0.);
+  if (s < .01 || s > 3.99) return s * .25;   // sepenuhnya teduh atau terang
+  for (int i = 4; i < 16; i++) s += textureLod(uPeta, vec3(q.xy + m * CUPLIK[i], q.z), 0.); return smoothstep(.04, .96, s / 16.);
+}
+// Pantulan dua lampu studio berbentuk kotak. k = kekasaran permukaan
+vec3 studio(vec3 r, float k){
+  float s = mix(.035, .55, k), c = dot(r, vec3(-0.48337, 0.63805, 0.59938)), x = 0., y = 0.;
+  if (c > 0.) { vec2 q = vec2(dot(r, vec3(0.77841, -0.00000, 0.62775)), dot(r, vec3(0.40053, 0.77000, -0.49666))) / max(c, .05); x = smoothstep(s, -s, abs(q.x) - .34) * smoothstep(s, -s, abs(q.y) - .26); }
+  c = dot(r, vec3(0.88721, 0.20633, 0.41266));
+  if (c > 0.) { vec2 q = vec2(dot(r, vec3(0.42173, 0.00000, -0.90672)), dot(r, vec3(-0.18708, 0.97848, -0.08701))) / max(c, .05); y = smoothstep(s, -s, abs(q.x) - .10) * smoothstep(s, -s, abs(q.y) - .55); }
+  return vec3(1., .985, .955) * x + vec3(1., .88, .76) * y * .55;
+}
 void main(){
-  if (uTepiGbr > 0.5) { o = vec4(uTinta, 1.); return; }
-  vec3 n = normalize(vN); vec3 v = normalize(uMata - vP);
-  vec3 dasar = vMuka > 0.5 ? vA : mix(vA, vB, smoothstep(-0.15, 0.55, dot(n, vPd)));
-  if (vMuka > 0.5) { vec4 t = texture(uWajah, vec2(vUV.x, 1. - vUV.y)); dasar = mix(dasar, t.rgb / max(t.a, 1e-3), t.a * smoothstep(0.12, 0.35, vPd.z)); }
-  float d = dot(n, uArah);
-  vec3 q = vL.xyz * 0.5 + 0.5; float b = 0.0022 + 0.004 * (1. - max(d, 0.)); float s = 0.;
-  vec2 e = vec2(0.9 / 1024.);
-  s += texture(uPeta, vec3(q.xy + e * vec2(-1.,-1.), q.z - b)); s += texture(uPeta, vec3(q.xy + e * vec2(1.,-1.), q.z - b));
-  s += texture(uPeta, vec3(q.xy + e * vec2(-1.,1.), q.z - b)); s += texture(uPeta, vec3(q.xy + e * vec2(1.,1.), q.z - b)); s *= .25;
-  float terang = smoothstep(-0.02, 0.16, d) * mix(0.0, 1.0, s);
-  vec3 gelap = dasar * vec3(0.80, 0.66, 0.74);
-  vec3 c = mix(gelap, dasar, terang);
-  c += (vec3(1., .97, .9) * .015 + dasar * .10) * smoothstep(0.62, 0.80, dot(n, normalize(uArah + v)) - 0.12) * terang;
-  c += dasar * smoothstep(0.55, 0.85, 1. - max(dot(n, v), 0.)) * smoothstep(-0.1, 0.8, n.y) * 0.12;
-  float tp = max(dot(n, v), 0.); c = mix(c, dasar * vec3(.50, .33, .40), smoothstep(.50, .24, tp) * vGaris * .85);
-  o = vec4(min(c, 1.), 1.);
+  vec3 n = normalize(vN), v = normalize(uMata - vP), dasar = vWarna; float kilap = vBahan.x, kasar = vBahan.y, bola = 0.;
+  if (vJenis == 1 && vNa.z > .0) {
+    vec4 t = texture(uWajah, vec2((vAsal.x - uKotak.x) / uKotak.z, 1. - (vAsal.y - uKotak.y) / uKotak.w)); dasar = mix(dasar, t.rgb, smoothstep(.10, .32, vNa.z));
+    vec2 q = vec2(abs(vAsal.x) - uBola.x, vAsal.y - uBola.y) / uBola.zw; bola = (1. - smoothstep(.84, 1.0, length(q))) * step(.2, vNa.z); q.x *= sign(vAsal.x); n = normalize(n + bola * vec3(q * .42, 0.)); kilap = mix(kilap, 1.5, bola); kasar = mix(kasar, .02, bola);
+  }
+  if (vJenis == 2) { float u = smoothstep(-.05, .05, vSj + .75); dasar = mix(dasar, uUjung[vJari], u); kilap = mix(kilap, 1.25, u); kasar = mix(kasar, .14, u); dasar *= 1. - .30 * smoothstep(.10, .0, abs(vSj + .78)); }
+  float d = dot(n, uArah), dv = max(dot(n, v), 0.), s = d < -.32 ? 0. : mix(bayang(d), 1., vJenis == 1 ? .30 : 0.), w = clamp((d + .30) / 1.30, 0., 1.); w = w * w * (3. - 2. * w) * .35 + w * .65;
+  float at = mix(vAO, 1., .12); vec3 ao = mix(vec3(.66, .36, .24), vec3(1.), at), langit = mix(vec3(.80, .66, .58), vec3(1., .985, .97), n.y * .5 + .5);
+  vec3 c = dasar * (langit * ao * .74 + vec3(1., .955, .89) * w * mix(mix(vec3(.24, .13, .09), vec3(.62, .24, .10), vBahan.z), vec3(1.), s) * mix(.62, 1., vAO) * .54);
+  c += dasar * dasar * vec3(.40, .15, .06) * smoothstep(-.50, .05, d) * (1. - smoothstep(.05, .60, d)) * mix(.45, 1., vAO) * (1. - bola);   // cahaya merembes di garis bayang
+  c *= mix(vJenis == 2 ? vec3(.66, .38, .29) : vec3(.88, .72, .62), vec3(1.), smoothstep(.0, vJenis == 2 ? .52 : .34, dv) * (1. - bola) + bola);         // tepi menggelap hangat: jari mudah dibedakan
+  vec3 h = normalize(uArah + v); float F = .045 + .955 * pow(1. - dv, 5.);
+  c += studio(reflect(-v, n), kasar) * F * kilap * 5.6 * mix(.35, 1., s) * vAO + vec3(1., .97, .92) * pow(max(dot(n, h), 0.), mix(90., 18., kasar)) * kilap * .10 * s;
+  c += vec3(1., .95, .88) * pow(1. - dv, 3.) * (.30 + .70 * max(n.y, 0.)) * .17 * vAO * (vJenis == 2 ? .5 : 1.);
+  c = mix(c, .86 + (c - .86) / (1. + 1.9 * (c - .86)), step(.86, c)); o = vec4(pow(min(c, 1.), vec3(1. / 2.2)), 1.);
 }`;
-const FS_BAYANG = `#version 300 es
-precision mediump float; out vec4 o; void main(){ o = vec4(1.); }`;
+const FS_BAYANG = '#version 300 es\nprecision mediump float; out vec4 o; void main(){ o = vec4(1.); }';
 
-// ---------- Jaring organik dari gabungan halus beberapa bentuk (surface nets) ----------
-export const sdRuas = (a, ra, b, rb) => {
-  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1e-6;
-  return (x, y, z) => {
-    const px = x - a[0], py = y - a[1], pz = z - a[2];
-    const t = Math.min(1, Math.max(0, (px * ab[0] + py * ab[1] + pz * ab[2]) / l2));
-    return Math.hypot(px - ab[0] * t, py - ab[1] * t, pz - ab[2] * t) - (ra + (rb - ra) * t);
-  };
-};
-export const sdElips = (c, r) => (x, y, z) => {
-  const px = (x - c[0]) / r[0], py = (y - c[1]) / r[1], pz = (z - c[2]) / r[2];
-  const k0 = Math.hypot(px, py, pz), k1 = Math.hypot(px / r[0], py / r[1], pz / r[2]);
-  return k1 < 1e-9 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1;
-};
-export const gabung = (k, ...f) => (x, y, z) => {
-  let d = f[0](x, y, z);
-  for (let i = 1; i < f.length; i++) { const e = f[i](x, y, z), h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * 0.25; }
-  return d;
-};
-export const potong = (k, f, g) => (x, y, z) => { const d = f(x, y, z), e = -g(x, y, z), h = Math.max(k - Math.abs(d - e), 0) / k; return Math.max(d, e) + h * h * k * 0.25; };
+export const linier = (c) => c.map((v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4));
 
-export function jaring(f, lo, hi, sel) {
-  const n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / sel) + 1), [nx, ny, nz] = n;
-  const g = new Float32Array(nx * ny * nz); const id = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) g[id(i, j, k)] = f(lo[0] + i * sel, lo[1] + j * sel, lo[2] + k * sel);
-  const pos = [], nor = [], idx = [], peta = new Int32Array(nx * ny * nz).fill(-1);
-  const E = 0.02, grad = (p) => norm([f(p[0] + E, p[1], p[2]) - f(p[0] - E, p[1], p[2]), f(p[0], p[1] + E, p[2]) - f(p[0], p[1] - E, p[2]), f(p[0], p[1], p[2] + E) - f(p[0], p[1], p[2] - E)]);
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    let m = 0, sx = 0, sy = 0, sz = 0; const v = [];
-    for (let c = 0; c < 8; c++) v.push(g[id(i + (c & 1), j + ((c >> 1) & 1), k + ((c >> 2) & 1))]);
-    for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) {
-      const x = a ^ b; if (x !== 1 && x !== 2 && x !== 4) continue;
-      if ((v[a] < 0) === (v[b] < 0)) continue;
-      const t = v[a] / (v[a] - v[b]); m++;
-      sx += (a & 1) + t * ((b & 1) - (a & 1)); sy += ((a >> 1) & 1) + t * (((b >> 1) & 1) - ((a >> 1) & 1)); sz += ((a >> 2) & 1) + t * (((b >> 2) & 1) - ((a >> 2) & 1));
-    }
-    if (!m) continue;
-    let p = [lo[0] + (i + sx / m) * sel, lo[1] + (j + sy / m) * sel, lo[2] + (k + sz / m) * sel];
-    for (let t = 0; t < 3; t++) p = mad(p, grad(p), -f(...p) * 0.9);
-    const q = grad(p); peta[id(i, j, k)] = pos.length / 3; pos.push(...p); nor.push(...q);
-  }
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const a = g[id(i, j, k)] < 0;
-    const quad = (b, p0, p1, p2, p3) => { if (a === b) return; if ([p0, p1, p2, p3].some((x) => x < 0)) return; a ? idx.push(p0, p1, p2, p0, p2, p3) : idx.push(p0, p2, p1, p0, p3, p2); };
-    quad(g[id(i + 1, j, k)] < 0, peta[id(i, j - 1, k - 1)], peta[id(i, j, k - 1)], peta[id(i, j, k)], peta[id(i, j - 1, k)]);
-    quad(g[id(i, j + 1, k)] < 0, peta[id(i - 1, j, k - 1)], peta[id(i - 1, j, k)], peta[id(i, j, k)], peta[id(i, j, k - 1)]);
-    quad(g[id(i, j, k + 1)] < 0, peta[id(i - 1, j - 1, k)], peta[id(i, j - 1, k)], peta[id(i, j, k)], peta[id(i - 1, j, k)]);
-  }
-  return { pos: new Float32Array(pos), nor: new Float32Array(nor), idx: new Uint16Array(idx) };
+/** Membuka berkas tokoh: kepala JSON, lalu tiap bagian sebagai simpul 12 atau 20 bita dan nomor segitiga. */
+export async function bukaPaket(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error('paket ' + r.status);
+  const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
+  const isi = new Uint8Array(b, 4 + n), lebar = info.tempat ? 12 : 20;
+  const bagian = info.bagian.map((p) => {
+    const v = new Uint8Array(p.n * lebar), o = p.pos; for (let k = 0; k < lebar; k++) for (let i = 0, a = o + k * p.n; i < p.n; i++) v[i * lebar + k] = isi[a + i];
+    const ix = new Uint16Array(p.i), z = o + p.n * lebar; let l = 0; for (let i = 0; i < p.i; i++) { const q = isi[z + i] | (isi[z + p.i + i] << 8); l += (q >> 1) ^ -(q & 1); ix[i] = l; }
+    return { nama: p.nama, v, ix };
+  });
+  return { lo: info.lo, uk: info.uk, lebar, bagian };
 }
 
-// ---------- Penggambar ----------
-const RUAS_F = 18;   // jumlah angka per ruas
 export class Gambar {
   constructor() {
-    const kv = document.createElement('canvas');
-    const gl = kv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
-    if (!gl) throw new Error('webgl2');
-    this.kv = kv; this.gl = gl; this.jr = new Map();
-    this.pR = this.prog(VS_RUAS, FS); this.pJ = this.prog(VS_JARING, FS);
-    this.bR = this.prog(VS_RUAS, FS_BAYANG); this.bJ = this.prog(VS_JARING, FS_BAYANG);
-    this.siapRuas(); this.siapPeta();
-    this.txWajah = gl.createTexture();
-    kv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.hilang = true; });
+    const kv = document.createElement('canvas'), gl = kv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+    if (!gl || typeof DecompressionStream === 'undefined') throw new Error('webgl2');
+    this.kv = kv; this.gl = gl; this.paket = new Map();
+    for (const [n, vs] of [['diam', VS_DIAM], ['tangan', VS_TANGAN], ['lengan', VS_LENGAN]]) { this[n] = this.prog(vs, FS); this[n + 'B'] = this.prog(vs, FS_BAYANG); }
+    this.siapLengan(); this.siapPeta(); this.txWajah = gl.createTexture();
+    kv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.hilang = true; }); kv.addEventListener('webglcontextrestored', () => this.saatPulih?.());
   }
   prog(vs, fs) {
     const gl = this.gl, p = gl.createProgram();
-    [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, s]) => {
-      const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h);
-      if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h));
-      gl.attachShader(p, h);
-    });
+    [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); });
     gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
-    return { p, u };
+    const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); } return { p, u };
   }
-  siapRuas() {
-    const gl = this.gl, K = 20, C = 6, v = [], ix = [];
-    for (let s = 0; s < 2; s++) for (let c = 0; c <= C; c++) for (let k = 0; k <= K; k++) v.push(s, c / C, (k / K) * Math.PI * 2);
-    const B = (C + 1) * 2;
-    for (let c = 0; c < B - 1; c++) for (let k = 0; k < K; k++) { const a = c * (K + 1) + k, b = a + K + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
-    this.nIdx = ix.length; this.vaoR = gl.createVertexArray(); gl.bindVertexArray(this.vaoR);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
-    this.bufI = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.bufI);
-    this.dataI = new Float32Array(160 * RUAS_F); gl.bufferData(gl.ARRAY_BUFFER, this.dataI.byteLength, gl.DYNAMIC_DRAW);
-    [[1, 4, 0], [2, 4, 4], [3, 3, 8], [4, 3, 11], [5, 4, 14]].forEach(([l, n, o]) => {
-      gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, RUAS_F * 4, o * 4); gl.vertexAttribDivisor(l, 1);
-    });
-    gl.bindVertexArray(null);
+  siapLengan() {
+    const gl = this.gl, K = 26, U = [], v = [], ix = []; for (let i = 0; i <= 40; i++) U.push(i / 40 * .80); for (let i = 1; i <= 34; i++) U.push(.80 + i / 34 * .20);
+    U.forEach((u) => { for (let k = 0; k <= K; k++) v.push(u, k / K); }); for (let r = 0; r < U.length - 1; r++) for (let k = 0; k < K; k++) { const a = r * (K + 1) + k, b = a + K + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+    this.vaoL = gl.createVertexArray(); this.nL = ix.length; gl.bindVertexArray(this.vaoL); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW); gl.bindVertexArray(null);
   }
   siapPeta() {
-    const gl = this.gl; this.peta = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.peta);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 1024, 1024);
-    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
-    this.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.peta, 0); gl.drawBuffers([gl.NONE]);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const gl = this.gl; this.peta = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.peta); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 1024, 1024);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+    this.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.peta, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
-  tambahJaring(nama, m) {
-    const gl = this.gl, vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    [m.pos, m.nor].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 0, 0); });
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
-    this.jr.set(nama, { vao, n: m.idx.length });
+  tambahPaket(nama, q) {
+    const gl = this.gl, isi = {};
+    for (const b of q.bagian) {
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, b.v, gl.STATIC_DRAW);
+      const at = (l, n, t, nm, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, nm, q.lebar, o); };
+      at(0, 3, gl.UNSIGNED_SHORT, true, 0); at(1, 1, gl.UNSIGNED_BYTE, false, 6); at(2, 1, gl.UNSIGNED_BYTE, q.lebar === 12, 7); at(3, 3, gl.BYTE, true, 8); if (q.lebar === 20) { at(4, 4, gl.UNSIGNED_BYTE, false, 12); at(5, 4, gl.UNSIGNED_BYTE, true, 16); }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, b.ix, gl.STATIC_DRAW); isi[b.nama] = { vao, n: b.ix.length };
+    }
+    gl.bindVertexArray(null); this.paket.set(nama, { lo: q.lo, uk: q.uk, isi });
   }
   wajah(kv) {
-    const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.txWajah); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, kv); gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.txWajah); gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, kv); gl.generateMipmap(gl.TEXTURE_2D);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
   }
-  // adegan = { ruas: [[p0, r0, p1, r1, warnaA, warnaB, arahTelapak, tepi]], jaring: [{nama, R, T, S, A, B, Pd, muka, tepi, cermin}] }
-  render(adegan, cam, W, H, tepiPx = 1.6) {
-    const gl = this.gl, kv = this.kv;
-    if (this.hilang) return null;
+  /** a = hasil susun() dari orang.js */
+  render(a, cam, W, H) {
+    const gl = this.gl, kv = this.kv, T = this.paket.get(a.tokoh), G = this.paket.get('tangan'); if (this.hilang || !T || !G) return null;
     if (kv.width < W || kv.height < H) { kv.width = Math.max(kv.width, W); kv.height = Math.max(kv.height, H); }
-    const { mata, vp } = kamera(cam, W / H);
-    const arah = norm([-0.42, 0.72, 0.62]); const pusat = [0, -4, 6];
-    const lampu = m4(orto(-52, 52, -52, 52, 10, 190), lihat(mad(pusat, arah, 100), pusat));
-    const n = Math.min(adegan.ruas.length, 160), d = this.dataI;
-    for (let i = 0; i < n; i++) { const [p0, r0, p1, r1, A, B, P, t] = adegan.ruas[i], o = i * RUAS_F; d.set([p0[0], p0[1], p0[2], r0, p1[0], p1[1], p1[2], r1, A[0], A[1], A[2], B[0], B[1], B[2], P[0], P[1], P[2], t], o); }
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufI); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.subarray(0, n * RUAS_F));
+    const { mata, vp } = kamera(cam, W / H), arah = norm([-0.44, 0.70, 0.66]), pusat = [0, 1, 4], lampu = m4(orto(-46, 46, -46, 46, 10, 190), lihat(mad(pusat, arah, 100), pusat));
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
-    const lukis = (pr, pj, VP, tepi, skala) => {
-      const set = (P) => { gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, VP); P.u.uLampu && gl.uniformMatrix4fv(P.u.uLampu, false, lampu); P.u.uTepi && gl.uniform1f(P.u.uTepi, tepi); P.u.uSkalaTepi && gl.uniform1f(P.u.uSkalaTepi, skala);
-        if (P.u.uArah) { gl.uniform3fv(P.u.uArah, arah); gl.uniform3fv(P.u.uMata, mata); gl.uniform1f(P.u.uTepiGbr, tepi); gl.uniform3fv(P.u.uTinta, adegan.tinta || [0.15, 0.1, 0.35]); gl.uniform1i(P.u.uPeta, 0); P.u.uWajah && gl.uniform1i(P.u.uWajah, 1); } };
-      set(pr); gl.bindVertexArray(this.vaoR); if (n) gl.drawElementsInstanced(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_SHORT, 0, n);
-      set(pj);
-      for (const m of adegan.jaring) {
-        const J = this.jr.get(m.nama); if (!J) continue;
-        gl.uniformMatrix3fv(pj.u.uR, false, m.R); gl.uniform3fv(pj.u.uT, m.T); gl.uniform3fv(pj.u.uS, m.S || [1, 1, 1]);
-        if (pj.u.uA) { gl.uniform3fv(pj.u.uA, m.A); gl.uniform3fv(pj.u.uB, m.B || m.A); gl.uniform3fv(pj.u.uPd, m.Pd || [0, 0, 1]); }
-        pj.u.uMuka && gl.uniform1f(pj.u.uMuka, m.muka ? 1 : 0); pj.u.uKotakMuka && gl.uniform4fv(pj.u.uKotakMuka, m.kotak || [0, 0, 1, 1]);
-        pj.u.uTepi && gl.uniform1f(pj.u.uTepi, tepi * (m.tepi ?? 1));
-        gl.frontFace((m.S && m.S[0] * m.S[1] * m.S[2] < 0) ? gl.CW : gl.CCW);
-        gl.bindVertexArray(J.vao); gl.drawElements(gl.TRIANGLES, J.n, gl.UNSIGNED_SHORT, 0);
-      }
-      gl.frontFace(gl.CCW);
+    const lukis = (akhir, VP) => {
+      const pakai = (P) => { const u = P.u; gl.useProgram(P.p); gl.uniformMatrix4fv(u.uVP, false, VP); u.uLampu && gl.uniformMatrix4fv(u.uLampu, false, lampu); if (u.uArah) { gl.uniform3fv(u.uArah, arah); gl.uniform3fv(u.uMata, mata); gl.uniform1i(u.uPeta, 0); u.uWajah && gl.uniform1i(u.uWajah, 1); u.uKotak && gl.uniform4fv(u.uKotak, a.kotak); u.uBola && gl.uniform4fv(u.uBola, a.bola); u.uUjung && gl.uniform3fv(u.uUjung, a.ujung); } return u; };
+      // Dari depan ke belakang, supaya bagian yang tertutup tidak ikut dihitung
+      let u = pakai(this['tangan' + akhir]); gl.uniform3fv(u.uLo, G.lo); gl.uniform3fv(u.uUk, G.uk); u.uKulit && gl.uniform3fv(u.uKulit, a.kulit); u.uDalam && gl.uniform3fv(u.uDalam, a.dalam); gl.bindVertexArray(G.isi.tangan.vao);
+      for (const t of a.tangan) { gl.uniform4fv(u.uTulang, t.tulang); gl.uniformMatrix3fv(u.uR, false, t.R); gl.uniform3fv(u.uT, t.T); gl.uniform3fv(u.uS, t.S); if (u.uUjung && t.ujung) gl.uniform3fv(u.uUjung, t.ujung); gl.frontFace(t.S[0] < 0 ? gl.CW : gl.CCW); gl.drawElements(gl.TRIANGLES, G.isi.tangan.n, gl.UNSIGNED_SHORT, 0); } gl.frontFace(gl.CCW);
+      u = pakai(this['lengan' + akhir]); gl.bindVertexArray(this.vaoL); u.uBaju && gl.uniform3fv(u.uBaju, a.baju); u.uKain && gl.uniform2fv(u.uKain, a.kain);
+      for (const l of a.lengan) { gl.uniform3fv(u.uA, l.A); gl.uniform3fv(u.uE, l.E); gl.uniform3fv(u.uB, l.B); gl.uniform3fv(u.uBidang, l.bidang); gl.uniform1f(u.uTekuk, l.tekuk); gl.drawElements(gl.TRIANGLES, this.nL, gl.UNSIGNED_SHORT, 0); }
+      u = pakai(this['diam' + akhir]); gl.uniform3fv(u.uLo, T.lo); gl.uniform3fv(u.uUk, T.uk); u.uWarna && gl.uniform3fv(u.uWarna, a.warna); u.uBahan && gl.uniform2fv(u.uBahan, a.bahan); gl.uniform3fv(u.uPoros, a.poros);
+      for (const [n, R, g, l] of [['kepala', a.kepala, a.geserKepala, a.lentur], ['badan', [1, 0, 0, 0, 1, 0, 0, 0, 1], a.geserBadan, [900, 901]]]) { gl.uniformMatrix3fv(u.uR, false, R); gl.uniform3fv(u.uGeser, g); gl.uniform2fv(u.uLentur, l); gl.bindVertexArray(T.isi[n].vao); gl.drawElements(gl.TRIANGLES, T.isi[n].n, gl.UNSIGNED_SHORT, 0); }
     };
-    // 1. peta bayangan
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, 1024, 1024); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.cullFace(gl.BACK); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
-    lukis(this.bR, this.bJ, lampu, 0, 0); gl.disable(gl.POLYGON_OFFSET_FILL);
-    // 2. gambar utama + garis tepi (sisi belakang yang digembungkan)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W, H);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.peta); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.txWajah); gl.activeTexture(gl.TEXTURE0);
-    lukis(this.pR, this.pJ, vp, 0, 0);
-    gl.cullFace(gl.FRONT); lukis(this.pR, this.pJ, vp, 1, (tepiPx * cam.tinggi) / H); gl.cullFace(gl.BACK);
-    gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, 1024, 1024); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.cullFace(gl.BACK); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); lukis('B', lampu); gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.txWajah); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.peta); lukis('', vp); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null);
     return { kv, sx: 0, sy: kv.height - H, vp };
   }
 }
-export { len, sub };

@@ -24,7 +24,7 @@ export function urai(teks) {
   const [t, g] = (tempat || 'netral').split(/(?<=[a-zA-Z0-9])\+/);
   const h = { bentuk, f, n, tempat: t, geser: g ? g.split(',').map(Number) : [0, 0, 0], titik: titik ? titik.slice(1) : 'telapak' };
   if (!BENTUK[bentuk]) throw new Error('bentuk? ' + teks);
-  if (!t.startsWith('lain:') && t !== 'diam' && !TUBUH.rambut[t]) throw new Error('tempat? ' + teks);
+  if (!t.startsWith('lain:') && t !== 'diam' && !TUBUH.raka[t]) throw new Error('tempat? ' + teks);
   memo.set(teks, h); return h;
 }
 export const qKepala = ([an, to, mi]) => qMul(qMul(qAxis([0, 1, 0], to), qAxis([1, 0, 0], an)), qAxis([0, 0, 1], mi));
@@ -37,7 +37,7 @@ function letak(teks, s, kepala, lain) {
   const h = urai(teks), b = BENTUK[h.bentuk];
   const F = arah(h.f, s); let N = arah(h.n, s); N = tegak(N, F);
   const q = qAxes(cross(F, N), F, N);
-  if (h.tempat === 'diam') return { b, q, p: [20.5 * s, -41, 4], titik: 'telapak' };
+  if (h.tempat === 'diam') return { b, q, p: [13.4 * s, -28.5, 2.2], titik: 'telapak', siku: [.45, -.15, -1] };
   let A;
   if (h.tempat.startsWith('lain:')) A = titikDunia(lain, h.tempat.slice(5), -s);
   else { const t = tubuh.kini[h.tempat]; A = [t[0] * -s, t[1], t[2]]; if (DI_KEPALA.has(h.tempat)) A = add(LEHER, rot(qKepala(kepala), sub(A, LEHER))); }
@@ -57,6 +57,7 @@ function pasangKunci(k, lalu) {
   return { R, L, kepala, muka: MUKA[k.m || lalu.m] || MUKA.biasa, m: k.m || lalu.m, tR, tL };
 }
 
+const LUTUT = -33;   // tepi bawah bingkai paling rendah, kira-kira setinggi lutut
 export class Gerak {
   // isyarat: { langkah: [[teks, [kunci...]], ...] }, sambung = mulai dari pose ini alih-alih dari posisi istirahat
   constructor(isyarat, { sambung = null, ekor = true, tahan = 0.55 } = {}) {
@@ -110,19 +111,21 @@ export class Gerak {
       for (const s of this.seg) { if (s.langkah < 0) continue; for (const [sisi, sg] of [['R', -1], ['L', 1]]) { if (s.b['t' + sisi] === '-') continue; for (const n of ['telapak', 'telunjuk', 'tengah', 'jempol', 'kelingking', 'tumit', 'buku']) P.push(titikDunia(s.b[sisi], n, sg)); } }
       this.titikBingkai = P;
     }
-    const wajah = kepala ? [[-14, 8, 0], [14, 8, 0], [0, 38, 2], [-12, 32, 0], [12, 32, 0], [0, -8, 4], [-18.5, -6, 0], [18.5, -6, 0]] : [];
+    const wajah = kepala ? [[-16.5, 14, 0], [16.5, 14, 0], [0, 41, 0], [-19.5, 29, 0], [19.5, 29, 0], [0, -10, 4], [-15, -8, 0], [15, -8, 0]] : [];
     const P = [...this.titikBingkai, ...wajah]; if (!P.length) P.push([0, 0, 0]);
-    if (this.isyarat.simetris) for (const q of P.slice()) P.push([-q[0], q[1], q[2]]);
+    if (this.isyarat.simetris) for (const q of P.slice()) P.push([-q[0] * 0.5, q[1], q[2]]);   // badan tetap kira-kira di tengah
     const cam = { target: [0, 8, 0], tinggi: 80, yaw, pitch };
-    const X = [Math.cos(yaw), 0, -Math.sin(yaw)];
+    const X = [Math.cos(yaw), 0, -Math.sin(yaw)]; let dasar = 0;
     for (let i = 0; i < 5; i++) {
       const { vp } = kamera(cam, aspek); let a = 9, b = -9, c = 9, d = -9;
       for (const p of P) { const q = m4v(vp, p); a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); }
       const gx = ((a + b) / 2) * (cam.tinggi / 2) * aspek, gy = ((c + d) / 2) * (cam.tinggi / 2);
       cam.target = [cam.target[0] + X[0] * gx, cam.target[1] + gy, cam.target[2] + X[2] * gx];
-      cam.tinggi = Math.max(min, (cam.tinggi * Math.max(b - a, d - c)) / 2 / isi);
+      const lama = cam.tinggi; cam.tinggi = Math.max(min, (lama * Math.max(b - a, d - c)) / 2 / isi); dasar = cam.tinggi / 2 - (lama * (d - c)) / 4;
     }
     if (bawah) { cam.tinggi /= 1 - bawah; cam.target = [cam.target[0], cam.target[1] - (cam.tinggi * bawah) / 2, cam.target[2]]; }
+    // Layar jangkung: ruang lebih dipindah ke atas kepala, supaya figur terpotong tepi bawah dan tidak melayang
+    const naik = Math.min(LUTUT - (cam.target[1] - cam.tinggi / 2), dasar - 3); if (naik > 0) cam.target = [cam.target[0], cam.target[1] + naik, cam.target[2]];
     return cam;
   }
 }

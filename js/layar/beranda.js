@@ -1,9 +1,10 @@
 // Beranda: sapaan dengan peraga, peta tangan (lima jari = lima level), dan jalur pelajaran.
-import { h, ikon, tombol, tautan, panggungUI, lima, kabar } from '../komponen.js';
+import { h, ikon, tombol, tautan, panggungUI, fotoFigur, gantiPeraga, lima, kabar } from '../komponen.js';
 import { D, setel, bintang, kemajuan, terbuka, berikut, beruntun, hariIni } from '../simpan.js';
 import { LEVEL, JUMLAH } from '../data/kurikulum.js';
 import { PETA, HURUF } from '../data/katalog.js';
-import { ejaan } from '../mesin/panggung.js';
+import { ejaan, muatPeraga } from '../mesin/panggung.js';
+import { TOKOH } from '../mesin/orang.js';
 
 // Titik pangkal, ujung, dan tebal tiap jari pada kanvas 400 x 470
 const BENTUK = [
@@ -29,12 +30,16 @@ export function beranda({ level: idLevel } = {}) {
   // ---------- Pembuka ----------
   const main = ['halo', 'apa-kabar', 'terima-kasih', 'teman', 'belajar', 'cinta'].map((i) => PETA.get(i)); let urutan = 0;
   const ket = h('p.pembuka__ket', { 'aria-live': 'off' }); let mode = 'main';
-  const P = panggungUI(main[0], { kendali: false, ulang: false, geser: true, min: 62, sisaBawah: 40, label: 'Peraga menyapa dengan bahasa isyarat', saat: (i) => { if (mode === 'eja' && P) sorot(i.langkah); } }); lepas.push(P.lepas);
+  const jeda = h('button.alat', { type: 'button', 'aria-label': 'Jeda', title: 'Jeda', onclick: () => (P.p.main ? P.p.jeda() : P.p.putar()) }, ikon('jeda')); let jalan = true;
+  const P = panggungUI(main[0], { kendali: false, ulang: false, geser: true, min: 62, sisaBawah: 66, label: 'Peraga menyapa dengan bahasa isyarat', saat: (i) => { if (mode === 'eja' && P) sorot(i.langkah); if (i.main !== jalan) { jalan = i.main; const t = jalan ? 'Jeda' : 'Putar'; jeda.replaceChildren(ikon(jalan ? 'jeda' : 'main')); jeda.setAttribute('aria-label', t); jeda.title = t; } } }); lepas.push(P.lepas);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { P.p.t = P.p.waktuPotret(); P.p.jeda(); }
   const tulis = (x) => ket.replaceChildren('Isyarat ', h('strong', {}, x.kata.toLowerCase())); tulis(main[0]);
+  // Rak figur: ketiga peraga berdiri di garis bawah pembuka, ketuk salah satu untuk naik panggung
+  const rak = h('fieldset.rak', {}, h('legend', {}, 'Pilih peragamu'), h('div.rak__isi', {}, Object.entries(TOKOH).map(([n, t]) => { const r = h('input', { type: 'radio', name: 'peraga', value: n, checked: d.atur.tokoh === n, onchange: async () => { label.toggleAttribute('data-memuat', true); await gantiPeraga(n, P.p.kanvas); label.toggleAttribute('data-memuat', false); for (const x of rak.querySelectorAll('input')) x.checked = x.value === D().atur.tokoh; } }), label = h('label.rak__figur', { title: `${t.nama}, ${t.ket.toLowerCase()}`, onpointerenter: () => muatPeraga(n) }, r, fotoFigur(n).el, h('span.rak__nama', {}, ikon('centang'), t.nama, h('span.tersembunyi', {}, `, ${t.ket.toLowerCase()}`))); return label; })));
   P.p.saatSelesai = () => { if (mode === 'eja') { setTimeout(() => { if (mode === 'eja') P.p.putar(); }, 700); return; } urutan = (urutan + 1) % main.length; P.atur(main[urutan], { main: true }); tulis(main[urutan]); };
   const huruf = h('p.pembuka__eja', { 'aria-hidden': 'true' }); const sorot = (n) => [...huruf.children].forEach((e, i) => e.classList.toggle('kini', i === n));
   const masukan = h('input.masukan', { id: 'nama', type: 'text', maxlength: '14', autocomplete: 'given-name', placeholder: 'Namamu', value: d.nama || '', spellcheck: 'false' });
-  const eja = (e) => { e?.preventDefault(); const t = masukan.value.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase(); if (!t) { mode = 'main'; huruf.replaceChildren(); tulis(main[urutan]); P.atur(main[urutan], { main: true }); masukan.focus(); return; } setel({ nama: masukan.value.trim() }); mode = 'eja'; huruf.replaceChildren(...[...t].map((c) => h('span', {}, c))); ket.textContent = 'Namamu dalam abjad BISINDO'; P.atur(ejaan(t, HURUF.bisindo), { main: true }); };
+  const eja = (e) => { e?.preventDefault(); const t = masukan.value.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase(); P.p.sisaBawah = t ? 108 : 66; if (!t) { mode = 'main'; huruf.replaceChildren(); tulis(main[urutan]); P.atur(main[urutan], { main: true }); masukan.focus(); return; } setel({ nama: masukan.value.trim() }); mode = 'eja'; huruf.replaceChildren(...[...t].map((c) => h('span', {}, c))); ket.textContent = 'Namamu dalam abjad BISINDO'; P.atur(ejaan(t, HURUF.bisindo), { main: true }); };
   const lanjut = (() => { const l = LEVEL.filter((q) => q.sistem === d.sistem).find((q) => berikut(q)); return l ? berikut(l) : null; })();
   const pembuka = h('section.pembuka' + (pernah ? '.pembuka--lanjut' : ''), { 'aria-labelledby': 'judul-utama' }, h('div.wadah.pembuka__isi', {},
     h('div.pembuka__teks', {},
@@ -42,7 +47,7 @@ export function beranda({ level: idLevel } = {}) {
       pernah ? h('p.pengantar', {}, lanjut ? `Berikutnya: ${lanjut.judul}, level ${lanjut.level.nama.toLowerCase()}.` : 'Semua pelajaran sudah kamu selesaikan. Jaga ingatanmu lewat latihan harian.') : h('p.pengantar', {}, 'Lima jari, lima level. Mulai dari huruf pertama sampai bisa mengobrol dengan teman Tuli.'),
       h('div.baris-tombol', {}, lanjut ? tautan(pernah ? 'Lanjutkan' : 'Mulai dari huruf A', `#/pelajaran/${lanjut.id}`, 'tombol') : tautan('Buka latihan', '#/latihan', 'tombol'), pernah ? h('p.ringkas', {}, ikon('api'), h('span', {}, h('strong', {}, String(beruntun())), ' hari beruntun'), h('span', {}, h('strong', {}, `${hariIni()}/${d.atur.target}`), ' XP hari ini')) : null),
       h('form.eja-cepat', { onsubmit: eja }, h('label', { for: 'nama' }, 'Lihat namamu dalam bahasa isyarat'), h('div.eja-cepat__baris', {}, masukan, tombol('Eja', null, 'tombol--garis', { type: 'submit' })))),
-    h('div.pembuka__panggung', {}, P.el, h('div.pembuka__label', {}, ket, huruf))));
+    h('div.pembuka__panggung', {}, P.el, h('div.pembuka__label', {}, huruf, h('div.pembuka__baris', {}, ket, jeda))), rak));
 
   // ---------- Peta tangan ----------
   const peta = h('div.peta__tangan'), chip = h('div.level-chip', { role: 'tablist', 'aria-label': 'Pilih level' }), panel = h('div.level', { id: 'panel-level', role: 'tabpanel', tabindex: '-1' });

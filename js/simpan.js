@@ -1,6 +1,6 @@
 // Progres disimpan di perangkat pengguna (localStorage). Tidak ada data yang dikirim ke mana pun.
 const KUNCI = 'jemari-v1';
-const kosong = () => ({ xp: 0, hari: {}, selesai: {}, kartu: {}, nama: '', sistem: 'bisindo', kenal: false, atur: { tokoh: 'raka', kulit: 'kuning', kidal: false, target: 40, bukaSemua: false } });
+const kosong = () => ({ xp: 0, hari: {}, selesai: {}, kartu: {}, nama: '', sistem: 'bisindo', kenal: false, atur: { tokoh: 'raka', kulit: 'kuning', kepala: {}, kidal: false, target: 40, bukaSemua: false } });
 let data = kosong();
 try { const d = JSON.parse(localStorage.getItem(KUNCI) || 'null'); if (d) data = { ...kosong(), ...d, atur: { ...kosong().atur, ...(d.atur || {}) } }; } catch { /* penyimpanan diblokir: tetap jalan tanpa menyimpan */ }
 const pendengar = new Set();

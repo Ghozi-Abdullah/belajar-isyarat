@@ -1,5 +1,5 @@
 // Pembantu kecil untuk membuat elemen, ikon, dan panggung lengkap dengan tombolnya.
-import { Panggung, siapkan, gaya } from './mesin/panggung.js';
+import { Panggung, siapkan, gagal, gaya, aturGaya, fotoPeraga, warnaBawaan } from './mesin/panggung.js';
 import { aturLain, D } from './simpan.js';
 
 export function h(tag, sifat = {}, ...anak) {
@@ -45,10 +45,23 @@ export function panggungUI(isyarat, { label = '', kendali = true, geser = true, 
     el.append(bilah); if (b.sebelum && isyarat) b.sebelum.hidden = b.sesudah.hidden = isyarat.langkah.length < 2;
   }
   const langkahKini = () => (p.satuLangkah >= 0 ? p.satuLangkah : Math.max(0, p.gerak.langkahPada(p.t)));
-  siapkan().then((ok) => { if (ok) memuat.remove(); else memuat.textContent = 'Perangkat ini belum mendukung animasi 3D. Penjelasan langkahnya tetap bisa kamu ikuti di samping.'; });
+  siapkan().then((ok) => { if (ok) memuat.remove(); else memuat.textContent = gagal === 'jaringan' ? 'Peraga belum bisa diambil. Periksa sambungan internetmu, lalu muat ulang halaman ini.' : 'Perangkat ini belum mendukung animasi 3D. Penjelasan langkahnya tetap bisa kamu ikuti.'; });
   // Hemat daya: berhenti menggambar saat peramban melewatkan elemen ini
   el.addEventListener('contentvisibilityautostatechange', (e) => { p.terlihat = !e.skipped; if (!e.skipped) p.segarkan(false); });
   return { el, p, atur: (x, o) => { p.atur(x, o); kv.setAttribute('aria-label', `Peragaan isyarat ${x.kata}`); const n = x.langkah.length > 1; if (b.sebelum) b.sebelum.hidden = b.sesudah.hidden = !n; }, lepas: () => p.lepas() };
+}
+// Foto figur seorang peraga. Berkas siap pakai dulu, lalu diganti foto baru bila warnanya sudah diubah pengguna.
+export function fotoFigur(n) {
+  const asli = `assets/img/figur-${n}.webp`, el = h('img', { src: asli, alt: '', width: 400, height: 600, fetchpriority: 'low', decoding: 'async' }); let ke = 0;
+  const segarkan = async () => { const k = ++ke; if (warnaBawaan(n)) { if (el.getAttribute('src') !== asli) el.src = asli; return; } const u = await fotoPeraga(n); if (u && k === ke) el.src = u; };
+  segarkan(); return { el, segarkan };
+}
+// Mengganti peraga. Kalau berkasnya gagal diambil, kembali ke peraga sebelumnya.
+export async function gantiPeraga(n, kanvas) {
+  const lama = D().atur.tokoh; aturLain({ tokoh: n });
+  if (!(await aturGaya({ tokoh: n }))) { if (D().atur.tokoh === n) { aturLain({ tokoh: lama }); aturGaya({ tokoh: lama }); } kabar('Peraga itu belum bisa diambil. Coba lagi saat ada sinyal.'); return false; }
+  if (kanvas && !matchMedia('(prefers-reduced-motion: reduce)').matches) kanvas.animate([{ transform: 'translateY(7%) scale(.95)' }, { transform: 'translateY(-1.5%) scale(1.012)', offset: 0.6 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.7,.3,1)' });
+  return true;
 }
 // Potret kecil: pose dengan panah gerak, bergerak saat disentuh atau disorot
 export function potret(isyarat, { label = true, hidup = false } = {}) {
