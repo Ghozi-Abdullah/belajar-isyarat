@@ -49,7 +49,7 @@ float lebar(float u, float v){
 vec3 kulit(float u, float v){ vec3 T, c = garis(clamp(u, 0., 1.), T), N = cross(uBidang, T); return c + lebar(u, v) * (cos(v) * N + sin(v) * uBidang); }
 void main(){
   float u = aUV.x, v = aUV.y * 6.2831853, e = u > .5 ? -.006 : .006; vec3 p = kulit(u, v), Ta, du, dv; du = (kulit(u + e, v) - p) / e; dv = kulit(u, v + .07) - p;
-  vWarna = vec3(1.); vBahan = vec4(.12, .85, 0., 1.); vUV = vec2(aUV.y * uSisi, petaU(u)); vT = vec2(0.); vAO = mix(.55, 1., smoothstep(.0, .20, u)) * (1. - .90 * smoothstep(.978, .990, u)); vAsal = vec3(0.); vNa = vec3(0.); vSj = -9.; vJari = 0; vJenis = 3; vE = vec3(1.); vA = vec3(0.); vH = vec3(0.);
+  vWarna = vec3(1.); vBahan = vec4(.12, .85, 0., 1.); vUV = vec2(aUV.y * uSisi, petaU(u)); vT = vec2(0.); vAO = mix(.55, 1., smoothstep(.0, .20, u)) * (1. - .74 * smoothstep(.985, .9985, u)); vAsal = vec3(0.); vNa = vec3(0.); vSj = -9.; vJari = 0; vJenis = 3; vE = vec3(1.); vA = vec3(0.); vH = vec3(0.);
   garis(1., Ta); p -= Ta * 2.4 * smoothstep(.9885, 1., u);   // mulut manset cekung ke dalam
   selesai(p, normalize(cross(dv, du)));
 }`;
@@ -115,7 +115,7 @@ void main(){
   { // peta lengan: kiri warna, kanan relief rajutan, jahitan, atau bulu domba
     vec2 q = vUV, qx = dFdx(q), qy = dFdy(q); vec2 s = vec2(.484375, .19961), uv = vec2(.0078125 + fract(q.x) * s.x, .80020 + q.y * s.y), gx = qx * s, gy = qy * s; vec3 t = textureGrad(uAtlas, uv, gx, gy).rgb; dasar = t * t * 2.; uv.x += .5; vec2 e = vec2(1.2 / 2048., 1.2 / 2560.);
     vec2 gh = .8 * vec2(textureGrad(uAtlas, uv + vec2(e.x, 0.), gx, gy).g - textureGrad(uAtlas, uv - vec2(e.x, 0.), gx, gy).g, textureGrad(uAtlas, uv + vec2(0., e.y), gx, gy).g - textureGrad(uAtlas, uv - vec2(0., e.y), gx, gy).g) / (2. * e) * s * .85;
-    gh *= 1. - smoothstep(.965, .980, q.y); dasar = mix(dasar, vec3(.80, .72, .62), smoothstep(.972, .984, q.y));
+    gh *= 1. - smoothstep(.972, .986, q.y); dasar = mix(dasar, vec3(.80, .72, .62), smoothstep(.976, .988, q.y));
     n = normalize(abs(det) * n - gh.x * sd * (qx.x * r1 + qy.x * r2) - gh.y * sd * (qx.y * r1 + qy.y * r2));
   }
 #endif
@@ -147,7 +147,7 @@ void main(){
 #if JENIS == 1
   if (biji > .003) c = mix(c, warnaBiji * (vec3(terang) * .62 + .40), biji);
 #elif JENIS == 3
-  c *= mix(vec3(.42, .35, .31), vec3(1.), smoothstep(.12, .50, vAO));   // bagian dalam manset
+  c *= mix(vec3(.50, .42, .37), vec3(1.), smoothstep(.12, .62, vAO));   // bagian dalam manset
 #endif
   o = vec4(pow(min(netral(c), 1.), vec3(1. / 2.2)), 1.);
 }`;
@@ -194,7 +194,7 @@ export class Gambar {
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); } return { p, u };
   }
   siapLengan() {
-    const gl = this.gl, K = 40, U = [], v = [], ix = []; for (let i = 0; i <= 40; i++) U.push(i / 40 * .80); for (let i = 1; i <= 34; i++) U.push(.80 + i / 34 * .20);
+    const gl = this.gl, K = 40, U = [], v = [], ix = []; for (let i = 0; i <= 40; i++) U.push(i / 40 * .80); for (let i = 1; i <= 32; i++) U.push(.80 + i / 32 * .186); U.push(.9885, .991, .9935, .996, .998, 1);
     U.forEach((u) => { for (let k = 0; k <= K; k++) v.push(u, k / K); }); for (let r = 0; r < U.length - 1; r++) for (let k = 0; k < K; k++) { const a = r * (K + 1) + k, b = a + K + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
     this.vaoL = gl.createVertexArray(); this.nL = ix.length; gl.bindVertexArray(this.vaoL); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW); gl.bindVertexArray(null);
