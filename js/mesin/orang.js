@@ -9,34 +9,32 @@ export const JEMARI = { jempol: '#FF5A5F', telunjuk: '#FFB400', tengah: '#18B56B
 export const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const terang = (c, k) => c.map((v) => v + (1 - v) * k);
 
-export const KULIT = { langsat: '#FBE9E0', kuning: '#FBDDCB', sawo: '#D9AB88', gelap: '#9A6A50' };
-// Bahan: [kilap, kekasaran, tekstur (0 polos, 1 serat rambut, 2 rib, 3 rajut, 4 tenun), ukuran tekstur dalam cm]
-const BAHAN = { kulit: [.42, .46, 0, 1], rambut: [1, .3, 1, 1], pashmina: [.26, .56, 4, .30], rajut: [.10, .92, 3, 1.05], rib: [.10, .92, 2, .66], katun: [.16, .80, 4, .40], halus: [.22, .66, 0, 1], sepatu: [.60, .40, 0, 1], sol: [.25, .6, 0, 1], logam: [1.5, .16, 0, 1] };
-const URUTAN = ['kulit', 'rambut', 'hias', 'luar', 'dalam', 'bawah', 'sepatu', 'sol', 'logam', 'rib', 'tali', 'kaki'];   // sama dengan nomor bahan di alat/tokoh/rupa.py
+export const KULIT = { langsat: '#FBE4D8', kuning: '#FBDDCB', sawo: '#D9AB88', gelap: '#9A6A50' };
+// Bahan: [kilap, kekasaran, cara mewarnai (0 per titik, 1 serat rambut, 8 atlas berwarna, 9 atlas cahaya x warna pilihan), cadangan]. Urutannya sama dengan nomor bahan di alat/tokoh/ringan.py
+const BAHAN = [[.40, .46, 0, 1], [1, .3, 1, 1], [.13, .82, 8, 1], [.9, .30, 8, 1], [.6, .22, 2, 1], [.25, .6, 0, 1], [1., .16, 0, 1], [.13, .8, 0, 1], [.05, .95, 0, 1], [0, 1, 0, 1], [0, 1, 0, 1], [0, 1, 0, 1]];
 export const TOKOH = {
-  raka: { nama: 'Raka', kepala: 'rambut', ket: 'Laki-laki', bulu: false, iris: ['#2B3536', '#5F7675', '#B4C6BF'], gembung: [.15, .22], lengan: ['luar', 'rib'],
-    warna: { hias: '#E4DACB', luar: '#DDD4C6', dalam: '#8F9A8B', bawah: '#BDB3A5', sepatu: '#EFE9DF', sol: '#C2A98A', logam: '#A08A6A', rib: '#CFC5B5', tali: '#C5B8A3', kaki: '#EFE9DF' }, bahan: { hias: 'katun', luar: 'katun', dalam: 'halus', bawah: 'katun', rib: 'rib', tali: 'halus', kaki: 'rib' } },
-  naya: { nama: 'Naya', kepala: 'kerudung', ket: 'Perempuan, berhijab', bulu: true, iris: ['#33251E', '#7D5F4A', '#D0B092'], gembung: [.55, .12], lengan: ['luar', 'rib'],
-    warna: { hias: '#C08E88', luar: '#E4DBCE', dalam: '#BFA09A', bawah: '#E2D7CB', sepatu: '#EFE6DC', sol: '#CDB9A8', logam: '#FFF8F0', rib: '#D8CCBC', tali: '#C8ABA4', kaki: '#F2ECE3' }, bahan: { hias: 'rib', luar: 'rajut', dalam: 'halus', bawah: 'katun', rib: 'rib', tali: 'halus', kaki: 'rib' } },
-  lila: { nama: 'Lila', kepala: 'rambut', panjang: true, ket: 'Perempuan', bulu: true, iris: ['#2E2A3A', '#6F678A', '#BFB6D4'], gembung: [.95, .10], lengan: ['dalam', 'rib'],
-    warna: { hias: '#EBE3D8', luar: '#B9B0C6', dalam: '#EFE8DE', bawah: '#B9B0C6', sepatu: '#8D84A0', sol: '#EDE4DA', logam: '#B79A70', rib: '#E3D9CC', tali: '#A298B4', kaki: '#F1EAE1' }, bahan: { hias: 'rajut', luar: 'katun', dalam: 'rajut', bawah: 'katun', rib: 'rib', tali: 'halus', kaki: 'halus' } },
+  raka: { nama: 'Raka', kepala: 'rambut', ket: 'Laki-laki', bulu: false, garis: '#4A322B', manset: [2.95, .852, .96] },
+  naya: { nama: 'Naya', kepala: 'kerudung', ket: 'Perempuan, berhijab', bulu: true, garis: '#33211B', manset: [3.05, .858, .74] },
+  lila: { nama: 'Lila', kepala: 'rambut', panjang: true, ket: 'Perempuan', bulu: true, garis: '#4A2F28', manset: [3.05, .858, .90] },
 };
 // Pilihan warna kepala: [id, nama, warna, warna alis]
 export const WARNA_KEPALA = {
-  rambut: [['gading', 'Gading', '#F6EFE6', '#BE9672'], ['madu', 'Pirang', '#E3C79F', '#AF8758'], ['karamel', 'Karamel', '#C49E80', '#8E6248'], ['cokelat', 'Cokelat', '#7E5C4A', '#5E4032'], ['hitam', 'Hitam', '#4A424A', '#43353A']],
-  kerudung: [['mawar', 'Merah muda', '#DBABA6', '#8E6248'], ['ungu', 'Ungu', '#C9BEDA', '#8E6248'], ['langit', 'Biru', '#B4C6DA', '#8E6248'], ['daun', 'Hijau', '#B5C8B6', '#8E6248'], ['krem', 'Krem', '#E7DBC9', '#8E6248']],
+  rambut: [['gading', 'Gading', '#F3EEE8', '#B39C8C'], ['madu', 'Pirang', '#E3C592', '#AF8758'], ['karamel', 'Karamel', '#BD8F68', '#9A7155'], ['cokelat', 'Cokelat', '#76523F', '#5E4032'], ['hitam', 'Hitam', '#453D44', '#43353A']],
+  kerudung: [['mawar', 'Merah muda', '#D6ABA3', '#6A4B3C'], ['ungu', 'Ungu', '#BBAED2', '#6A4B3C'], ['langit', 'Biru', '#A5BBD3', '#6A4B3C'], ['daun', 'Hijau', '#A9C0AB', '#6A4B3C'], ['krem', 'Krem', '#E3D5C0', '#6A4B3C']],
 };
 export const KEPALA_AWAL = { raka: 'gading', naya: 'mawar', lila: 'karamel' };
-export const warnaKepala = (nama, gaya) => { const p = WARNA_KEPALA[TOKOH[nama].kepala], id = gaya?.kepala?.[nama] || KEPALA_AWAL[nama]; return p.find((x) => x[0] === id) || p[0]; };
-const LENTUR = { rambut: [-2, 4], kerudung: [-3, 10] };
+const STROBERI = ['stroberi', 'Stroberi', '#D8937F', '#A0604F'];
+export const pilihanKepala = (nama) => (nama === 'lila' ? [...WARNA_KEPALA.rambut.slice(1), STROBERI] : WARNA_KEPALA[TOKOH[nama].kepala]);
+export const warnaKepala = (nama, gaya) => { const p = pilihanKepala(nama), cari = (id) => p.find((x) => x[0] === id); return cari(gaya?.kepala?.[nama]) || cari(KEPALA_AWAL[nama]); };
+const LENTUR = { rambut: [-2, 4], kerudung: [-3, 8] };
 
-export const BAHU = [9.5, -3.6, -0.4], ATAS = 15.6, BAWAH = 14.6, LEHER = [0, 4.5, -0.5];
+export const BAHU = [8.2, -3.5, -0.4], ATAS = 13.4, BAWAH = 12.6, LEHER = [0, 4.5, -0.5];
 export const TUBUH = TEMPAT, tubuh = { kini: TEMPAT.raka };
 export const pakaiTokoh = (n) => { tubuh.kini = TEMPAT[n] || TEMPAT.raka; };
 
 // ---------- Wajah: digambar ulang hanya bila ekspresi berubah ----------
 export const KOTAK_MUKA = [-13, 4.5, 26, 23];   // x, y, lebar, tinggi pada kepala
-const MATA = [6.75, 14.4, 3.85, 3.55];            // pusat dan jari-jari bola mata kanan penonton
+const MATA = { x: 6.45, y: 12.7, l: 3.98, a: 2.98, b: 3.12, miring: -4 * RAD };            // mata kanan penonton: pusat, setengah lebar, tinggi atas dan bawah
 export const MUKA = {
   // alis: [naik, miring(+ = mengerut)], mata: 0..1.3 bukaan, mulut: [lebar, buka, senyum(-1..1)], pipi
   biasa: { alis: [0, 0], mata: 1, mulut: [1.45, 0, 0.45], pipi: 0.6 }, senyum: { alis: [0.4, -0.12], mata: 0.95, mulut: [2.0, 0, 1.0], pipi: 0.9 },
@@ -49,59 +47,53 @@ export const MUKA = {
 };
 export const campurMuka = (a, b, t) => ({ alis: [lerp(a.alis[0], b.alis[0], t), lerp(a.alis[1], b.alis[1], t)], mata: lerp(a.mata, b.mata, t), mulut: a.mulut.map((v, i) => lerp(v, b.mulut[i], t)), pipi: lerp(a.pipi, b.pipi, t) });
 
-// Iris seperti kaca: gelap di bawah kelopak, terang di bawah, berserat halus, pupil bertepi lembut. Digambar sekali per tokoh.
-const memoIris = new Map();
-function iris(tk, S) {
-  const k = tk.iris.join() + S; if (memoIris.has(k)) return memoIris.get(k); const kv = document.createElement('canvas'); kv.width = Math.ceil(8 * S); kv.height = Math.ceil(9 * S); const c = kv.getContext('2d'), X = (x) => (x + 4) * S, Y = (y) => (4.5 - y) * S, [w0, w1, w2] = tk.iris, ix = 3.22, iy = 3.80, rgb = (w) => hex(w).map((v) => Math.round(v * 255)).join();
-  const kabut = (x, y, r, ry, w, a, P = [[0, 1], [.35, .80], [.6, .42], [.8, .15], [1, 0]]) => { c.save(); c.translate(X(x), Y(y)); c.scale(1, ry / r); const g = c.createRadialGradient(0, 0, 0, 0, 0, r * S); for (const [q, z] of P) g.addColorStop(q, `rgba(${w},${a * z})`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * S, 0, 7); c.fill(); c.restore(); };
-  c.save(); c.beginPath(); c.ellipse(X(0), Y(0), ix * S, iy * S, 0, 0, 7); c.clip(); const gr = c.createLinearGradient(0, Y(iy), 0, Y(-iy)); gr.addColorStop(0, w0); gr.addColorStop(.18, w0); gr.addColorStop(.56, w1); gr.addColorStop(1, w2); c.fillStyle = gr; c.fillRect(0, 0, kv.width, kv.height);
-  kabut(0, -iy * .74, ix * 1.10, iy * .72, rgb(w2), .85); c.translate(X(0), Y(.1)); c.scale(1, iy / ix);
-  for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832 + .03 * Math.sin(i * 7.3), l = ix * (.80 + .12 * Math.sin(i * 12.9)); c.strokeStyle = i % 2 ? w0 : terangkan(w2, .35); c.globalAlpha = i % 2 ? .13 : .16; c.lineWidth = (.05 + .035 * Math.abs(Math.sin(i * 5.1))) * S; c.beginPath(); c.moveTo(Math.cos(a) * ix * .46 * S, Math.sin(a) * ix * .46 * S); c.lineTo(Math.cos(a) * l * S, Math.sin(a) * l * S); c.stroke(); }
-  c.restore(); c.save(); c.beginPath(); c.ellipse(X(0), Y(0), ix * S, iy * S, 0, 0, 7); c.clip(); c.strokeStyle = terangkan(w0, -.25); for (const [l, a] of [[1.15, .16], [.74, .24], [.40, .40]]) { c.lineWidth = l * S; c.globalAlpha = a; c.beginPath(); c.ellipse(X(0), Y(0), ix * S, iy * S, 0, 0, 7); c.stroke(); } c.globalAlpha = 1; c.restore();
-  kabut(0, .20, ix * .66, iy * .64, rgb(terangkan(w0, -.62)), 1, [[0, 1], [.66, .98], [.80, .70], [.90, .28], [1, 0]]); memoIris.set(k, kv); return kv;
+// Tepi kelopak pada bukaan tertentu. t: 0 sudut dalam .. 1 sudut luar; atas = kelopak atas, s = -1/1 sisi. Kelopak atas turun saat berkedip.
+function kelopak(t, atas, buka, s, k = 1, dy = 0) {
+  const a = Math.PI * (1 - t), c = Math.cos(a), d = Math.sin(a), x = MATA.l * k * Math.sign(c) * Math.abs(c) ** .95, tutup = -1.25 * d ** 1.2, y0 = atas ? MATA.a * d ** .80 * (1 + .07 * c) : -MATA.b * d ** .95 * (1 + .05 * c), y = k * (atas ? tutup + (y0 - tutup) * buka : tutup + (y0 - tutup) * Math.min(1, .30 + .70 * buka)), cm = Math.cos(MATA.miring), sm = Math.sin(MATA.miring);
+  return [s * (MATA.x + x * cm - y * sm), MATA.y + dy + x * sm + y * cm];
 }
-const terangkan = (h, k) => '#' + hex(h).map((v) => Math.round(255 * (k < 0 ? v * (1 + k) : v + (1 - v) * k)).toString(16).padStart(2, '0')).join('');
 /** Alis digambar di kanvas tembus pandang sendiri, karena ditampilkan menembus poni: naik dan mengerutnya bagian dari tata bahasa isyarat. */
-export function lukisAlis(kv, m, tk = TOKOH.raka, kulit = KULIT.kuning, alis = '#C79C6E') {
+export function lukisAlis(kv, m, tk = TOKOH.raka, kulit = KULIT.kuning, alis = '#B39C8C') {
   const c = kv.getContext('2d'), S = kv.width / KOTAK_MUKA[2], X = (x) => (x - KOTAK_MUKA[0]) * S, Y = (y) => kv.height - (y - KOTAK_MUKA[1]) * S; c.clearRect(0, 0, kv.width, kv.height);
   const cerah = (w) => w[0] * .3 + w[1] * .59 + w[2] * .11, bawah = hex(kulit).map((v, i) => v * [.60, .50, .45][i]); if (cerah(hex(alis)) > cerah(bawah)) alis = `rgb(${bawah.map((v) => Math.round(v * 255)).join()})`;
-  const [naik, miring] = m.alis, ay = 19.6 + naik, tb = tk.bulu ? .30 : .40, P = [[3.4, ay - .05 - miring * .95], [6.5, ay + .80 - Math.abs(miring) * .25], [9.8, ay - .60 + miring * .6]]; c.fillStyle = alis;
-  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(X(s * P[0][0]), Y(P[0][1] + tb * .7)); c.quadraticCurveTo(X(s * P[1][0]), Y(P[1][1] + tb), X(s * P[2][0]), Y(P[2][1])); c.quadraticCurveTo(X(s * P[1][0]), Y(P[1][1] - tb), X(s * P[0][0]), Y(P[0][1] - tb * .7)); c.quadraticCurveTo(X(s * (P[0][0] - .28)), Y(P[0][1]), X(s * P[0][0]), Y(P[0][1] + tb * .7)); c.fill(); }
+  const [naik, miring] = m.alis, tb = tk.bulu ? .23 : .32, P = tk.bulu ? [[3.8, 19.05 + naik - miring * .95], [6.6, 19.95 + naik - Math.abs(miring) * .25], [9.7, 18.25 + naik + miring * .6]] : [[3.5, 18.35 + naik - miring * .95], [6.6, 19.65 + naik - Math.abs(miring) * .25], [9.9, 18.0 + naik + miring * .6]]; c.fillStyle = alis;
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(X(s * P[0][0]), Y(P[0][1] + tb * .6)); c.quadraticCurveTo(X(s * P[1][0]), Y(P[1][1] + tb), X(s * P[2][0]), Y(P[2][1])); c.quadraticCurveTo(X(s * P[1][0]), Y(P[1][1] - tb), X(s * P[0][0]), Y(P[0][1] - tb * .6)); c.quadraticCurveTo(X(s * (P[0][0] - .22)), Y(P[0][1]), X(s * P[0][0]), Y(P[0][1] + tb * .6)); c.fill(); }
 }
-export function lukisMuka(kv, m, kedip = 1, lirik = [0, 0], tk = TOKOH.raka, kulit = KULIT.kuning) {
-  const c = kv.getContext('2d'), S = kv.width / KOTAK_MUKA[2], X = (x) => (x - KOTAK_MUKA[0]) * S, Y = (y) => kv.height - (y - KOTAK_MUKA[1]) * S;
-  const campur = (k) => `rgb(${hex(kulit).map((v, i) => Math.round(255 * v * k[i])).join()})`, teduh = campur([.80, .62, .57]), garis = campur([.34, .22, .20]); c.globalAlpha = 1; c.fillStyle = kulit; c.fillRect(0, 0, kv.width, kv.height); c.lineCap = 'round'; c.lineJoin = 'round';
-  const kabut = (x, y, r, ry, w, a) => { c.save(); c.translate(X(x), Y(y)); c.scale(1, ry / r); const g = c.createRadialGradient(0, 0, 0, 0, 0, r * S); for (const [q, z] of [[0, 1], [.25, .86], [.5, .52], [.75, .17], [1, 0]]) g.addColorStop(q, `rgba(${w},${a * z})`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * S, 0, 7); c.fill(); c.restore(); };
-  const elips = (x, y, rx, ry, w, a = 1, pt = 0) => { c.globalAlpha = a; c.fillStyle = w; c.beginPath(); c.ellipse(X(x), Y(y), rx * S, ry * S, pt, 0, 7); c.fill(); c.globalAlpha = 1; };
-  for (const s of [-1, 1]) { kabut(8.9 * s, 10.3, 4.6, 2.9, '238,112,104', m.pipi * .46); kabut(9.4 * s, 10.5, 2.6, 1.7, '236,96,92', m.pipi * .22); }
-  kabut(0, 11.0, 1.5, 1.0, '238,112,98', .22); kabut(0, 10.25, .9, .36, '150,72,56', .26);
-  const buka = m.mata * kedip, [mx, my, rx, ry] = MATA;
+/** Kulit wajah, garis kelopak, bulu mata, dan mulut. Bukaan mata dibiarkan tembus pandang: bola matanya digambar oleh shader di belakang kelopak. */
+export function lukisMuka(kv, m, kedip = 1, tk = TOKOH.raka, kulit = KULIT.kuning) {
+  const c = kv.getContext('2d'), S = kv.width / KOTAK_MUKA[2], X = (x) => (x - KOTAK_MUKA[0]) * S, Y = (y) => kv.height - (y - KOTAK_MUKA[1]) * S, ke = ([x, y]) => [X(x), Y(y)];
+  const kali = (k) => hex(kulit).map((v, i) => Math.round(255 * v * k[i])).join(), warna = (k, a = 1) => `rgba(${kali(k)},${a})`; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = kulit; c.fillRect(0, 0, kv.width, kv.height); c.lineCap = 'round'; c.lineJoin = 'round';
+  const kabut = (x, y, r, ry, w, a) => { c.save(); c.translate(X(x), Y(y)); c.scale(1, ry / r); const g = c.createRadialGradient(0, 0, 0, 0, 0, r * S); for (const [q, z] of [[0, 1], [.2, .90], [.4, .64], [.6, .34], [.8, .10], [1, 0]]) g.addColorStop(q, `rgba(${w},${a * z})`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * S, 0, 7); c.fill(); c.restore(); };
+  const rona = kali([.985, .60, .60]), buka = Math.max(0, m.mata * kedip);
+  for (const s of [-1, 1]) { kabut(9.4 * s, 9.0, 5.0, 3.1, rona, .22 + m.pipi * .36); kabut(MATA.x * s, 15.2, 5.0, 2.6, rona, .24); kabut(MATA.x * s, 9.1, 4.2, 1.3, rona, .20); }
+  kabut(0, 10.9, 1.9, 1.5, rona, .46); kabut(0, 10.42, .95, .34, kali([.72, .44, .38]), .30); kabut(0, 5.4, 4.6, 1.9, rona, .20);
+  const N = 40, kurva = (atas, b, s, k = 1, dy = 0, t0 = 0, t1 = 1) => Array.from({ length: N + 1 }, (_, i) => kelopak(t0 + (t1 - t0) * i / N, atas, b, s, k, dy)), jalur = (P) => P.forEach((p, i) => (i ? c.lineTo(...ke(p)) : c.moveTo(...ke(p))));
+  // Garis yang menebal di tengah dan meruncing, digeser menjauhi mata
+  const pita = (P, tebal, dalam, bentuk) => { const L = [], R = []; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (nx * (p[0] - Math.sign(p[0]) * MATA.x) + ny * (p[1] - MATA.y + 1.2) < 0) { nx = -nx; ny = -ny; } const w = bentuk(i / (P.length - 1)); L.push([p[0] + nx * tebal * w, p[1] + ny * tebal * w]); R.push([p[0] - nx * dalam * w, p[1] - ny * dalam * w]); }); c.beginPath(); jalur(L); R.reverse().forEach((p) => c.lineTo(...ke(p))); c.closePath(); c.fill(); };
+  const helai = (a, d, pj, w) => { const l = Math.hypot(d[0], d[1]), x = d[0] / l, y = d[1] / l, u = [a[0] + x * pj, a[1] + y * pj + .24 * pj], q = [a[0] + x * pj * .62, a[1] + y * pj * .42], n = [-y * w, x * w]; c.beginPath(); c.moveTo(...ke([a[0] + n[0], a[1] + n[1]])); c.quadraticCurveTo(...ke([q[0] + n[0] * .8, q[1] + n[1] * .8]), ...ke(u)); c.quadraticCurveTo(...ke([q[0] - n[0] * .8, q[1] - n[1] * .8]), ...ke([a[0] - n[0], a[1] - n[1]])); c.closePath(); c.fill(); };
   for (const s of [-1, 1]) {
-    const x = mx * s, T = (u, v) => [X(x + u * s), Y(my + v)];          // u ke arah telinga
-    kabut(x, my + .2, rx * 1.5, ry * 1.55, hex(kulit).map((v, i) => Math.round(255 * v * [.80, .60, .54][i])).join(), .42);
-    if (buka > 0.2) {
-      const t = ry * .95 * Math.min(1.16, buka), b = ry * (.68 + .24 * Math.min(1, buka)), atas = (d = 0) => { c.bezierCurveTo(...T(-rx * .90, t * 1.02 + d), ...T(-rx * .30, t * 1.24 + d), ...T(rx * .34, t * 1.08 + d)); c.bezierCurveTo(...T(rx * .84, t * .92 + d), ...T(rx * 1.05, t * .36 + d * .6), ...T(rx * 1.0, -b * .20)); };
-      c.save(); c.beginPath(); c.moveTo(...T(-rx * .97, -.25)); atas(); c.bezierCurveTo(...T(rx * .88, -b * .98), ...T(rx * .20, -b * 1.24), ...T(-rx * .36, -b * 1.06)); c.bezierCurveTo(...T(-rx * .78, -b * .90), ...T(-rx * .98, -b * .56), ...T(-rx * .97, -.25)); c.closePath(); c.fillStyle = '#FBF7F4'; c.fill(); c.clip();
-      const px = x - .16 * s + lirik[0], py = my + .16 + lirik[1]; kabut(px, py, 4.0, 4.2, '188,160,156', .42); c.drawImage(iris(tk, S), X(px) - 4 * S, Y(py) - 4.5 * S);
-      const naung = c.createLinearGradient(0, Y(my + t * 1.18), 0, Y(my + t * .12)); naung.addColorStop(0, 'rgba(58,34,36,.66)'); naung.addColorStop(.42, 'rgba(58,34,36,.26)'); naung.addColorStop(1, 'rgba(62,38,38,0)'); c.fillStyle = naung; c.fillRect(X(x) - rx * 1.3 * S, Y(my + t * 1.4), rx * 2.6 * S, t * 1.4 * S);
-      kabut(px - 1.12, py + 1.42, 1.25, 1.5, '255,255,255', .34); elips(px - 1.12, py + 1.42, .74, .94, '#fff', 1, -.32); elips(px + 1.22, py - 1.55, .33, .40, '#fff', .82); kabut(px + .2, py - 2.35, 2.0, .9, '255,255,255', .26); c.restore();
-      // garis kelopak atas: lembut, menebal ke arah telinga
-      const tb = tk.bulu ? .56 : .40; c.fillStyle = garis; c.beginPath(); c.moveTo(...T(-rx * .99, -.35)); c.bezierCurveTo(...T(-rx * .93, t * 1.02 + tb * .5), ...T(-rx * .30, t * 1.25 + tb), ...T(rx * .36, t * 1.09 + tb)); c.bezierCurveTo(...T(rx * .90, t * .96 + tb * .9), ...T(rx * 1.12, t * .46 + tb * .5), ...T(rx * (tk.bulu ? 1.24 : 1.05), tk.bulu ? t * .20 : -b * .16)); c.bezierCurveTo(...T(rx * 1.03, t * .16), ...T(rx * .84, t * .88), ...T(rx * .34, t * 1.05)); c.bezierCurveTo(...T(-rx * .30, t * 1.20), ...T(-rx * .88, t * .98), ...T(-rx * .99, -.35)); c.closePath(); c.fill();
-      if (tk.bulu) for (const [u, v, a, d, w] of [[.80, .86, 1.20, .98, .15], [.96, .56, 1.34, .60, .14]]) { c.beginPath(); c.moveTo(...T(rx * (u - .08), t * v + tb * .6)); c.quadraticCurveTo(...T(rx * (u + a) / 2, t * (v + d) / 2 + tb * .5), ...T(rx * a, t * d + tb * .5)); c.quadraticCurveTo(...T(rx * (u + a) / 2 + .04, t * (v + d) / 2 - w), ...T(rx * (u + .04), t * (v - .12))); c.closePath(); c.fill(); }
-      c.strokeStyle = garis; c.globalAlpha = .30; c.lineWidth = .13 * S; c.beginPath(); c.moveTo(...T(rx * .98, -b * .34)); c.quadraticCurveTo(...T(rx * .70, -b * 1.0), ...T(rx * .02, -b * 1.13)); c.stroke(); c.globalAlpha = 1; kabut(x + rx * .22 * s, my + t * 1.12 + tb + .42, rx * .92, .34, hex(kulit).map((v, i) => Math.round(255 * v * [.74, .52, .46][i])).join(), .42);
-    } else {
-      c.strokeStyle = garis; c.lineWidth = .34 * S; c.beginPath(); c.moveTo(...T(-rx * .90, -.45)); c.quadraticCurveTo(...T(0, -2.05), ...T(rx * .98, -.25)); c.stroke();
-      if (tk.bulu) { c.lineWidth = .18 * S; for (const [u, v, a, d] of [[.66, -.92, .90, -1.50], [.92, -.48, 1.24, -.86]]) { c.beginPath(); c.moveTo(...T(rx * u, v)); c.lineTo(...T(rx * a, d)); c.stroke(); } }
+    const tutup = buka < .16, b = tutup ? 0 : buka, atas = kurva(true, b, s), tebal = tk.bulu ? .50 : .42;
+    if (!tutup) { // lipatan kelopak di atas mata
+      const L = kurva(true, Math.max(.75, b), s, 1.20, .10, .13, .86); for (const [w, a] of [[.42, .13], [.20, .30]]) { c.strokeStyle = warna([.78, .52, .46], a); c.lineWidth = w * S; c.beginPath(); jalur(L); c.stroke(); }
+      const bw = kurva(false, b, s, 1.045, -.02, .10, .92); c.strokeStyle = warna([1.02, .93, .90], .55); c.lineWidth = .24 * S; c.beginPath(); jalur(bw); c.stroke();
+      c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.beginPath(); jalur(atas); jalur2(c, ke, kurva(false, b, s).reverse()); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over';
+      const tp = kurva(false, b, s, 1, 0, .06, .94); c.strokeStyle = warna([.62, .34, .30], .50); c.lineWidth = .13 * S; c.beginPath(); jalur(tp); c.stroke();
+    }
+    c.fillStyle = tk.garis; const ekor = atas[N], P = [...atas, [ekor[0] + s * (tk.bulu ? .42 : .20), ekor[1] - (tutup ? -.02 : .06)]]; pita(P, tutup ? .20 : tebal, tutup ? .14 : .10, (t) => (t < .66 ? .30 + .70 * Math.sin(t / .66 * Math.PI / 2) : Math.max(.02, 1 - ((t - .66) / .34) ** 1.7)));
+    if (tk.bulu) {
+      const turun = tutup ? -1 : Math.min(1, .35 + .65 * b); for (const [f, pj, w] of [[.62, .55, .085], [.71, .76, .10], [.80, .96, .115], [.885, 1.12, .125], [.955, 1.18, .13], [.995, .92, .115]]) { const p = kelopak(f, true, b, s), n = tutup ? .05 : tebal * .55; helai([p[0] + s * n * (f - .4), p[1] + (tutup ? 0 : n * (1.05 - f))], [s * (-.15 + 1.25 * f), (1.55 - 1.25 * f) * turun - (tutup ? .4 : 0)], pj * (tutup ? .8 : 1), w); }
+      if (!tutup) for (const [f, pj] of [[.66, .34], [.75, .42], [.83, .40], [.90, .32]]) { const p = kelopak(f, false, b, s); helai([p[0], p[1] - .06], [s * .8, -.8], pj, .055); }
     }
   }
   // mulut: kecil, warnanya menyatu dengan kulit
-  const [w, b, s] = m.mulut, mu = 8.45, bibir = campur([.70, .38, .35]);
-  if (b < 0.25) { c.strokeStyle = bibir; c.lineWidth = .235 * S; c.beginPath(); c.moveTo(X(-w * .80), Y(mu + s * .36)); c.quadraticCurveTo(X(0), Y(mu - s * .62), X(w * .80), Y(mu + s * .36)); c.stroke(); kabut(0, mu - .62 - s * .1, 1.15, .42, '206,92,84', .30); }
+  const [w, b, s] = m.mulut, mu = 8.15, bibir = `rgb(${kali([.66, .33, .31])})`, merah = kali([.92, .56, .53]);
+  if (b < 0.25) { const l = w * .93, y0 = mu + s * .34; kabut(0, mu - .52 - Math.max(0, s) * .16, 1.35, .62, merah, .62); for (const [t, a] of [[.42, .16], [.20, 1]]) { c.globalAlpha = a; c.strokeStyle = bibir; c.lineWidth = t * S * (a < 1 ? 1 : .92); c.beginPath(); c.moveTo(X(-l), Y(y0)); c.quadraticCurveTo(X(0), Y(mu - s * .50), X(l), Y(y0)); c.stroke(); } c.globalAlpha = 1; }
   else {
-    const y0 = mu + s * .45, dalam = b * 1.35 + (s > 0 ? s * .35 : 0), l = w * .80, M = new Path2D(); M.moveTo(X(-l), Y(y0)); M.quadraticCurveTo(X(0), Y(y0 - s * .45 + (s <= 0 ? b * .6 : 0)), X(l), Y(y0)); M.bezierCurveTo(X(l * .96), Y(y0 - dalam * 1.32), X(-l * .96), Y(y0 - dalam * 1.32), X(-l), Y(y0)); M.closePath();
-    c.fillStyle = campur([.50, .20, .22]); c.fill(M); c.save(); c.clip(M); kabut(0, y0 - dalam * 1.05, l * .9, b * .8, '240,140,140', .9); c.restore(); c.strokeStyle = bibir; c.lineWidth = .17 * S; c.stroke(M); kabut(0, y0 - dalam * 1.2, 1.3, .4, '206,92,84', .28);
+    const y0 = mu + s * .45 + .15, dalam = b * 1.35 + (s > 0 ? s * .35 : 0), l = w * .80, M = new Path2D(); M.moveTo(X(-l), Y(y0)); M.quadraticCurveTo(X(0), Y(y0 - s * .45 + (s <= 0 ? b * .6 : 0)), X(l), Y(y0)); M.bezierCurveTo(X(l * .96), Y(y0 - dalam * 1.32), X(-l * .96), Y(y0 - dalam * 1.32), X(-l), Y(y0)); M.closePath();
+    kabut(0, y0 - dalam * .6, l * 1.7, dalam * 1.2 + .5, merah, .34); c.fillStyle = `rgb(${kali([.44, .16, .17])})`; c.fill(M); c.save(); c.clip(M); kabut(0, y0 - dalam * 1.05, l * .95, b * .85, '236,132,132', .95); c.restore(); c.strokeStyle = bibir; c.lineWidth = .17 * S; c.stroke(M); kabut(0, y0 - dalam * 1.25, 1.2, .4, merah, .5);
   }
 }
+const jalur2 = (c, ke, P) => P.forEach((p) => c.lineTo(...ke(p)));
 
 // ---------- Lengan ----------
 export function siku(S, W, f, s, mau, pendek = 1) {
@@ -129,9 +121,8 @@ export function tulangTangan(R, arahLengan) {
 const NAMA = ['jempol', 'telunjuk', 'tengah', 'manis', 'kelingking'], UJUNG = NAMA.map((n) => linier(hex(JEMARI[n]))), memoWarna = new Map();
 function warnai(gaya) {
   const [idk, , wk] = warnaKepala(gaya.tokoh, gaya), k = `${gaya.tokoh}|${gaya.kulit}|${idk}`; if (memoWarna.has(k)) return memoWarna.get(k);
-  const tk = TOKOH[gaya.tokoh] || TOKOH.raka, kulit = hex(KULIT[gaya.kulit] || KULIT.kuning), rb = hex(wk), w = { kulit, rambut: rb }; for (const n of URUTAN.slice(2)) w[n] = hex(tk.warna[n]); if (tk.kepala === 'kerudung') w.hias = rb.map((v, i) => v * [.93, .80, .85][i]);
-  const L = (n) => linier(w[n]), B = (n) => BAHAN[n === 'rambut' && tk.kepala === 'kerudung' ? 'pashmina' : tk.bahan[n] || n], [ln, mn] = tk.lengan;
-  const hasil = { warna: new Float32Array(URUTAN.flatMap(L)), bahan: new Float32Array(URUTAN.flatMap(B)), kulit: L('kulit'), dalam: linier(kulit.map((v, i) => lerp(v, [1, .82, .74][i], .10 + .24 * (1 - (kulit[0] * .3 + kulit[1] * .59 + kulit[2] * .11))))), baju: L(ln), bajuManset: L(mn), kain: B(ln), manset: B(mn), gembung: tk.gembung, redup: linier(terang(kulit, .18)) }; memoWarna.set(k, hasil); return hasil;
+  const tk = TOKOH[gaya.tokoh] || TOKOH.raka, kulit = hex(KULIT[gaya.kulit] || KULIT.kuning), kepala = linier(hex(wk)), hijab = tk.kepala === 'kerudung', W = BAHAN.map(() => [1, 1, 1]), B = BAHAN.map((x) => [...x]); W[0] = linier(kulit); W[1] = W[7] = kepala; if (hijab) B[1] = [.13, .80, 9, 1];
+  const hasil = { warna: new Float32Array(W.flat()), bahan: new Float32Array(B.flat()), kulit: W[0], dalam: linier(kulit.map((v, i) => lerp(v, [1, .82, .74][i], .10 + .24 * (1 - (kulit[0] * .3 + kulit[1] * .59 + kulit[2] * .11))))), manset: tk.manset, redup: linier(terang(kulit, .18)) }; memoWarna.set(k, hasil); return hasil;
 }
 
 // pose = { R: {b, q, p}, L: {b, q, p}, kepala: [angguk, toleh, miring], sorot }
@@ -139,11 +130,11 @@ export function susun(pose, gaya) {
   const nama = TOKOH[gaya.tokoh] ? gaya.tokoh : 'raka', w = warnai({ ...gaya, tokoh: nama }), napas = pose.napas || 0, [an, to, mi] = pose.kepala || [0, 0, 0];
   const qk = qMul(qMul(qAxis([0, 1, 0], to), qAxis([1, 0, 0], an)), qAxis([0, 0, 1], mi)), lengan = [], tangan = [], sk = pose.skala || SKALA;
   for (const [sisi, s] of [['R', -1], ['L', 1]]) {
-    const h = pose[sisi], S = [BAHU[0] * s, BAHU[1] + napas * .14, BAHU[2]], f = rot(h.q, [0, 1, 0]), { E, W } = siku(S, h.p, f, s, h.siku, pose.pendek), d1 = norm(sub(E, S)), d2 = norm(sub(W, E)); let b = cross(d1, d2); const l = len(b); b = l > .02 ? mul(b, 1 / l) : norm(cross(d1, [0, 0, 1]));
-    lengan.push({ A: mad(S, d1, -1.2), E, B: mad(W, d2, -1.1), bidang: b, tekuk: Math.min(1, l * 1.1 + (dot(d1, d2) < 0 ? .3 : 0)) });
+    const h = pose[sisi], S = [BAHU[0] * s, BAHU[1] + napas * .14, BAHU[2]], kt = sk * (h.kecil ?? 1), f = rot(h.q, [0, 1, 0]), { E, W } = siku(S, h.p, f, s, h.siku, h.pendek ?? pose.pendek), d1 = norm(sub(E, S)), d2 = norm(sub(W, E)); let b = cross(d1, d2); const l = len(b); b = l > .02 ? mul(b, 1 / l) : norm(cross(d1, [0, 0, 1]));
+    lengan.push({ A: mad(S, d1, -1.8), E, B: mad(W, d2, -1.0 * kt), bidang: b, sisi: s, tekuk: Math.min(1, l * 1.1 + (dot(d1, d2) < 0 ? .3 : 0)) });
     const a = rot(balik(h.q), d2), R = rangka(h.b), so = pose.sorot && pose.sorot[sisi];
-    tangan.push({ tulang: tulangTangan(R, [a[0] * -s, a[1], a[2]]), R: qMat3(h.q), T: W, S: [-s * sk, sk, sk], ujung: so ? new Float32Array(UJUNG.flatMap((u, i) => (so.includes(i) ? u : w.redup))) : null });
+    tangan.push({ tulang: tulangTangan(R, [a[0] * -s, a[1], a[2]]), R: qMat3(h.q), T: W, S: [-s * kt, kt, kt], ujung: so ? new Float32Array(UJUNG.flatMap((u, i) => (so.includes(i) ? u : w.redup))) : null });
   }
   const tk = TOKOH[nama];
-  return { tokoh: nama, ...w, jari: !!gaya.jari, maju: tk.kepala === 'kerudung' ? .5 : 3.4, ujung: new Float32Array(UJUNG.flat()), kepala: qMat3(qk), poros: LEHER, geserKepala: [0, napas * .16, 0], geserBadan: [0, napas * .10, 0], lentur: LENTUR[tk.kepala], ayun: tk.panjang ? [napas * 1.5, napas * .7] : [0, 0], kotak: KOTAK_MUKA, bola: [MATA[0], MATA[1], MATA[2] * .98, MATA[3] * Math.max(.02, (pose.buka ?? 1))], lengan, tangan };
+  return { tokoh: nama, ...w, jari: !!gaya.jari, maju: tk.kepala === 'kerudung' ? .5 : 3.4, ujung: new Float32Array(UJUNG.flat()), kepala: qMat3(qk), poros: LEHER, geserKepala: [0, napas * .16, 0], geserBadan: [0, napas * .10, 0], lentur: LENTUR[tk.kepala], ayun: tk.panjang ? [napas * 1.5, napas * .7] : [0, 0], kotak: KOTAK_MUKA, bola: [MATA.x, MATA.y], lirik: pose.lirik || [0, 0], lengan, tangan };
 }

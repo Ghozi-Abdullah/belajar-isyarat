@@ -19,7 +19,8 @@ let g = null, siap = null, kvMuka = null, kvAlis = null, mukaTerakhir = '';
 const tenang = matchMedia('(prefers-reduced-motion: reduce)');
 
 const berkas = new Map();   // paket yang sudah dibuka, dipakai lagi bila konteks grafis sempat hilang
-const muatTokoh = async (n) => { if (!berkas.has(n)) { const p = bukaPaket(new URL(`../../assets/tokoh/${n}.bin`, import.meta.url)); berkas.set(n, p); p.catch(() => berkas.delete(n)); } const q = await berkas.get(n); if (!g.paket.has(n)) g.tambahPaket(n, q); };
+const muatTokoh = async (n) => { if (!berkas.has(n)) { const p = bukaPaket(new URL(`../../assets/tokoh/${n}.bin`, import.meta.url)); berkas.set(n, p); p.catch(() => berkas.delete(n)); } const q = await berkas.get(n); if (!g.paket.has(n)) await g.tambahPaket(n, q); if (n !== 'tangan') { urutanPakai = [n, ...urutanPakai.filter((x) => x !== n)]; for (const x of urutanPakai.slice(2)) if (x !== gaya.tokoh && x !== terakhir) { g.hapusPaket(x); urutanPakai = urutanPakai.filter((y) => y !== x); } } };
+let urutanPakai = [];   // paling banyak dua peraga menetap di memori grafis
 const buatGambar = () => { g = new Gambar(); g.saatPulih = async () => { const n = [...g.paket.keys()]; try { buatGambar(); await Promise.all(n.map(muatTokoh)); mukaTerakhir = ''; for (const p of hidup) p.segarkan(); } catch { /* tetap menampilkan gambar terakhir */ } }; };
 // Menyiapkan WebGL dan mengambil tokoh sekali saja. Mengembalikan false bila gagal; sebabnya ada di gagal ('perangkat' atau 'jaringan').
 export function siapkan() {
@@ -31,9 +32,15 @@ export function siapkan() {
   return siap;
 }
 
-function pasangMuka(m, kedip, lirik, gy) {
-  const k = [m.alis, m.mata, m.mulut, m.pipi, kedip, lirik].flat().map((v) => Math.round(v * 40)).join() + gy.tokoh + gy.kulit + warnaKepala(gy.tokoh, gy)[0];
-  if (k === mukaTerakhir) return; mukaTerakhir = k; const tk = TOKOH[gy.tokoh], kl = KULIT[gy.kulit]; lukisMuka(kvMuka, m, kedip, lirik, tk, kl); lukisAlis(kvAlis, m, tk, kl, warnaKepala(gy.tokoh, gy)[3]); g.wajah(kvMuka, kvAlis);
+function pasangMuka(m, kedip, gy) {
+  const k = [m.alis, m.mata, m.mulut, m.pipi, kedip].flat().map((v) => Math.round(v * 40)).join() + gy.tokoh + gy.kulit + warnaKepala(gy.tokoh, gy)[0];
+  if (k === mukaTerakhir) return; mukaTerakhir = k; const tk = TOKOH[gy.tokoh], kl = KULIT[gy.kulit]; lukisMuka(kvMuka, m, kedip, tk, kl); lukisAlis(kvAlis, m, tk, kl, warnaKepala(gy.tokoh, gy)[3]); g.wajah(kvMuka, kvAlis);
+}
+
+// Bayangan lembut di lantai, digambar di belakang figur
+export function bayangLantai(c, vp, W, H) {
+  const F = (p) => { const q = m4v(vp, p); return [(q[0] + 1) * .5 * W, (1 - q[1]) * .5 * H]; }, [x, y] = F([0, -31.7, 1.5]), [xr] = F([15.5, -31.7, 1.5]), [, yd] = F([0, -31.7, 11]), rx = Math.abs(xr - x) || 1, ry = Math.max(rx * .13, Math.abs(yd - y) * 1.1); if (y - ry > H) return;
+  c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); for (const [q, a] of [[0, .34], [.45, .27], [.7, .13], [.88, .04], [1, 0]]) g.addColorStop(q, `rgba(58,42,58,${a})`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, 7); c.fill(); c.restore();
 }
 
 let rafId = 0, sebelum = 0;
@@ -70,7 +77,7 @@ export class Panggung {
   }
   waktuPotret() { const L = this.gerak.langkah; return L.length > 1 ? L[0].akhir - 0.01 : this.gerak.inti - 0.1; }
   segarkan(bangunUlang = true) { if (bangunUlang && this.isyarat) { pakaiTokoh(yangSiap()); this.gerak = new Gerak(this.isyarat, { ekor: this.ulang }); this.cam = null; } this.kotor = true; bangunkan(); }
-  ukuran(w, h) { this.W = w; this.H = h; this.dpr = Math.min(this.mini ? 1.75 : 2, devicePixelRatio || 1, Panggung.batasDpr, Math.sqrt(2.4e6 / Math.max(1, w * h))); const W = Math.round(w * this.dpr), H = Math.round(h * this.dpr); if (W && H && (this.kanvas.width !== W || this.kanvas.height !== H)) { this.kanvas.width = W; this.kanvas.height = H; } this.cam = null; this.kotor = true; }
+  ukuran(w, h) { this.W = w; this.H = h; this.dpr = Math.min(this.mini ? 1.75 : 2, Math.max(1.5, devicePixelRatio || 1), Panggung.batasDpr, Math.sqrt(2.4e6 / Math.max(1, w * h))); const W = Math.round(w * this.dpr), H = Math.round(h * this.dpr); if (W && H && (this.kanvas.width !== W || this.kanvas.height !== H)) { this.kanvas.width = W; this.kanvas.height = H; } this.cam = null; this.kotor = true; }
 
   putar() { if (this.satuLangkah >= 0) this.satuLangkah = -1; if (this.t >= this.akhir() - 0.02) this.t = 0; this.main = true; this.kabari(true); bangunkan(); }
   jeda() { this.main = false; this.kotor = true; this.kabari(true); bangunkan(); }
@@ -117,12 +124,12 @@ export class Panggung {
   }
   gambar(napas, kedip) {
     const { kanvas: k, c } = this, W = k.width, H = k.height; if (!W || !H) return;
-    const pose = this.gerak.pose(this.t), m = this.mukaPaksa || pose.muka, siapa = yangSiap(), gy = siapa === gaya.tokoh ? gaya : { ...gaya, tokoh: siapa }; pose.napas = napas; pose.buka = m.mata * kedip; pasangMuka(m, kedip, [0, 0], gy);
+    const pose = this.gerak.pose(this.t), m = this.mukaPaksa || pose.muka, siapa = yangSiap(), gy = siapa === gaya.tokoh ? gaya : { ...gaya, tokoh: siapa }; pose.napas = napas; pasangMuka(m, kedip, gy);
     const cam = this.kameraKini(), r = g.render(susun(pose, gy), cam, W, H);
     if (!r) return;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
     if (gaya.kidal) c.setTransform(-1, 0, 0, 1, W, 0);
-    c.drawImage(r.kv, 0, r.sy, W, H, 0, 0, W, H);
+    bayangLantai(c, r.vp, W, H); c.drawImage(r.kv, 0, r.sy, W, H, 0, 0, W, H);
     if (this.jejak) {
       const keLayar = (p) => { const q = m4v(r.vp, p); return [(q[0] + 1) * 0.5 * W, (1 - q[1]) * 0.5 * H]; };
       if (this.main) this.gambarJejak(c, keLayar); else if (this.panah) this.gambarPanah(c, keLayar);
@@ -183,13 +190,13 @@ export const muatPeraga = (n) => siapkan().then((ok) => ok && muatTokoh(n)).catc
 export const warnaBawaan = (n) => gaya.kulit === 'kuning' && (gaya.kepala[n] || KEPALA_AWAL[n]) === KEPALA_AWAL[n];
 export function berdiri(halo = false) {
   const G = new Gerak({ id: 'berdiri', langkah: [['', [halo ? { R: 'lima u f samping+0,3,0 @telapak' } : { R: '-', L: '-' }]]] }), p = G.pose(G.inti - 0.01);
-  for (const [k, s] of [['R', -1], ['L', 1]]) { if (halo && k === 'R') { p.R.p = [-17.5, -2.5, 9]; continue; } const f = norm([s * 0.1, -0.98, 0.14]), n = tegak(norm([-s * 0.97, 0, -0.1]), f); Object.assign(p[k], { q: qAxes(cross(f, n), f, n), p: [14.8 * s, -18.4, 2.6], siku: [[0.3, -0.2, -1], [0.3, -0.2, -1], 0] }); }
-  return Object.assign(p, { pendek: halo ? 0.62 : 0.555, skala: halo ? 0.80 : 0.66 });
+  if (halo) Object.assign(p.R, { p: [-17.5, -1.5, 9], kecil: .80, pendek: .66 });
+  return p;
 }
-export const KAMERA_FOTO = { target: [0, 0.8, 0], tinggi: 94, yaw: -0.16, pitch: 0.045, fov: 16 };
+export const KAMERA_FOTO = { target: [0, 5.8, 0], tinggi: 78, yaw: -0.16, pitch: 0.045, fov: 16 };
 export async function fotoPeraga(nama, W = 400, H = 600) {
   await muatPeraga(nama); if (!g?.paket.has(nama)) return null;
-  const gy = { ...gaya, tokoh: nama }; pasangMuka(MUKA.senyum, 1, [0, 0], gy); const r = g.render(susun({ ...berdiri(), buka: 1 }, gy), KAMERA_FOTO, W * 2, H * 2); if (!r) return null;
-  const k = document.createElement('canvas'); k.width = W; k.height = H; const c = k.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(r.kv, 0, r.sy, W * 2, H * 2, 0, 0, W, H); return k.toDataURL('image/webp', 0.9);
+  const gy = { ...gaya, tokoh: nama }; pasangMuka(MUKA.senyum, 1, gy); const r = g.render(susun(berdiri(), gy), KAMERA_FOTO, W * 2, H * 2); if (!r) return null;
+  const k = document.createElement('canvas'); k.width = W; k.height = H; const c = k.getContext('2d'); c.imageSmoothingQuality = 'high'; bayangLantai(c, r.vp, W, H); c.drawImage(r.kv, 0, r.sy, W * 2, H * 2, 0, 0, W, H); return k.toDataURL('image/webp', 0.9);
 }
 export { MUKA };

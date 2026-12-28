@@ -17,6 +17,8 @@ function arah(k, s) {
   return norm([v[0] * -s, v[1], v[2]]);
 }
 export const DIAM = 'santai d2f io diam';
+// Istirahat: lengan pendek menggantung dan tangan mungil ala figur koleksi. Saat berisyarat lengan memanjang dan tangan membesar supaya jarinya terbaca.
+export const ISTIRAHAT = { p: (s) => [14.4 * s, -15.3, 2.2], kecil: .54, pendek: .52, b: { j: [[20, 24, 14, 3], [24, 28, 16, 0], [28, 32, 18, -3], [33, 34, 20, -6]], t: [30, 26, -10, 4, 10] } };
 const memo = new Map();
 export function urai(teks) {
   if (memo.has(teks)) return memo.get(teks);
@@ -31,13 +33,13 @@ export const qKepala = ([an, to, mi]) => qMul(qMul(qAxis([0, 1, 0], to), qAxis([
 
 export function titikDunia(h, nama, s) {
   const v = titikTangan(rangka(h.b), nama);
-  return add(h.p, rot(h.q, [v[0] * -s * SKALA, v[1] * SKALA, v[2] * SKALA]));
+  const k = SKALA * (h.kecil ?? 1); return add(h.p, rot(h.q, [v[0] * -s * k, v[1] * k, v[2] * k]));
 }
 function letak(teks, s, kepala, lain) {
   const h = urai(teks), b = BENTUK[h.bentuk];
   const F = arah(h.f, s); let N = arah(h.n, s); N = tegak(N, F);
   const q = qAxes(cross(F, N), F, N);
-  if (h.tempat === 'diam') return { b, q, p: [13.4 * s, -28.5, 2.2], titik: 'telapak', siku: [.45, -.15, -1] };
+  if (h.tempat === 'diam') { const f = norm([s * .10, -.98, .14]), n0 = tegak(norm([-s * .97, 0, -.1]), f); return { b: ISTIRAHAT.b, q: qAxes(cross(f, n0), f, n0), p: ISTIRAHAT.p(s), titik: 'telapak', siku: [.3, -.2, -1], kecil: ISTIRAHAT.kecil, pendek: ISTIRAHAT.pendek }; }
   let A;
   if (h.tempat.startsWith('lain:')) A = titikDunia(lain, h.tempat.slice(5), -s);
   else { const t = tubuh.kini[h.tempat]; A = [t[0] * -s, t[1], t[2]]; if (DI_KEPALA.has(h.tempat)) A = add(LEHER, rot(qKepala(kepala), sub(A, LEHER))); }
@@ -57,7 +59,7 @@ function pasangKunci(k, lalu) {
   return { R, L, kepala, muka: MUKA[k.m || lalu.m] || MUKA.biasa, m: k.m || lalu.m, tR, tL };
 }
 
-const LUTUT = -33;   // tepi bawah bingkai paling rendah, kira-kira setinggi lutut
+const LUTUT = -35;   // tepi bawah bingkai paling rendah: sedikit di bawah telapak kaki
 export class Gerak {
   // isyarat: { langkah: [[teks, [kunci...]], ...] }, sambung = mulai dari pose ini alih-alih dari posisi istirahat
   constructor(isyarat, { sambung = null, ekor = true, tahan = 0.55 } = {}) {
@@ -90,7 +92,7 @@ export class Gerak {
     const a = sisi === 'R' ? seg.k.a : seg.k.aL ?? (seg.k.a && seg.b.tL !== '-' && seg.a.tL !== seg.b.tL ? seg.k.a : null);
     if (a) { const g = Math.sin(Math.PI * w), s = sisi === 'R' ? 1 : -1; p = add(p, [a[0] * g * s, a[1] * g, a[2] * g]); }
     const b = A.b === B.b ? A.b : { j: A.b.j.map((q, i) => q.map((v, k) => lerp(v, B.b.j[i][k], wb))), t: A.b.t.map((v, k) => (k === 2 ? v + putarDekat(B.b.t[2] - v) * wb : lerp(v, B.b.t[k], wb))) };
-    return { b, q: slerp(A.q, B.q, w), p, titik: (u > 0.5 ? B : A).titik, siku: A.siku || B.siku ? [A.siku, B.siku, w] : null };
+    const wk = halus(Math.min(1, u * 1.1)); return { b, q: slerp(A.q, B.q, w), p, titik: (u > 0.5 ? B : A).titik, siku: A.siku || B.siku ? [A.siku, B.siku, w] : null, kecil: lerp(A.kecil ?? 1, B.kecil ?? 1, wk), pendek: lerp(A.pendek ?? 1, B.pendek ?? 1, wk) };
   }
   pose(t) {
     t = Math.max(0, Math.min(this.lama - 1e-4, t));

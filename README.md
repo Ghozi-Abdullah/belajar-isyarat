@@ -13,14 +13,14 @@ Situs untuk belajar bahasa isyarat Indonesia dari nol, lewat tiga peraga 3D berg
 - **Delapan jenis latihan**: menebak arti, memilih isyarat, memasangkan, mengurutkan gerak, membaca ejaan, memahami kalimat, menyusun kalimat, dan bercermin dengan kamera.
 - **Ulangan berjarak** supaya isyarat yang sering keliru muncul lebih sering.
 - **Kamus** dengan pencarian, dan halaman **Eja** yang mengeja nama apa pun lalu bisa dibagikan lewat tautan.
-- **Tiga peraga**: Raka (laki-laki), Naya (perempuan, berhijab), dan Lila (perempuan), dengan empat warna kulit dan lima warna rambut atau kerudung. Rambutnya dibentuk helai demi helai, bajunya punya tekstur rajut, rib, dan katun, dan ujung jarinya bisa diwarnai supaya gerak tiap jari mudah diikuti.
+- **Tiga peraga**: Raka (laki-laki), Naya (perempuan, berhijab), dan Lila (perempuan), dengan empat warna kulit dan lima warna rambut atau kerudung. Rambutnya dibentuk helai demi helai, lipatan bajunya berasal dari simulasi kain, dan matanya seperti kaca yang ikut bergeser saat peraga diputar. Ujung jarinya bisa diwarnai supaya gerak tiap jari mudah diikuti.
 - Mode kidal, dan bisa dipakai tanpa internet setelah dibuka sekali.
 
 Progres disimpan di perangkat pengguna. Tidak ada akun, dan gambar kamera tidak direkam atau dikirim.
 
 ## Teknologi
 
-HTML, CSS, dan JavaScript murni tanpa framework. Peraga digambar langsung dengan WebGL2: kerangka tangan 20 sendi, lengan memakai inverse kinematics dua ruas, dan tekstur kain dihitung langsung di kartu grafis. Cahaya studionya dihitung lebih dulu dengan pelacak sinar lalu disimpan di tiap titik bentuknya, jadi tetap ringan di ponsel. Tidak ada proses build.
+HTML, CSS, dan JavaScript murni tanpa framework. Peraga digambar langsung dengan WebGL2: kerangka tangan 20 sendi, dan lengan memakai inverse kinematics dua ruas. Cahaya studio dan rincian kainnya (rajutan, jahitan, lipatan) dihitung lebih dulu dengan pelacak sinar, lalu disimpan sebagai satu gambar per peraga. Tiap peraga sekitar 1 MB dan hanya diunduh saat dipakai. Tidak ada proses build.
 
 | Folder | Isi |
 |---|---|
@@ -53,15 +53,23 @@ Urutannya: bentuk tangan, arah jari, arah telapak, tempat, lalu bagian tangan ya
 
 ## Memahat ulang peraga
 
-Raka, Naya, dan Lila dibuat dari nol dengan Python, bukan diunduh. Bentuknya ditulis sebagai rumus di `alat/tokoh/tokoh.py` (kepala, rambut, baju) dan `alat/tokoh/tangan.py`, lalu diberi cahaya studio oleh `alat/tokoh/cahaya.py` memakai Cycles, pelacak sinar milik Blender. Hasilnya dikemas menjadi berkas kecil yang dibaca situs.
+Raka, Naya, dan Lila dibuat dari nol dengan Python, bukan diunduh. Skripnya ada di `alat/tokoh/`:
+
+| Skrip | Tugas |
+|---|---|
+| `wajah.py`, `rambut.py`, `anggota.py` | kepala, mata, rambut, tangan, sepatu |
+| `raka_baju.py`, `naya_baju.py`, `lila_baju.py` | baju dari pola, dijatuhkan dengan simulasi kain Blender |
+| `adegan.py`, `potret.py` | merakit figur dan memotretnya di studio |
+| `siap.py`, `ringan.py`, `lengan.py`, `atlas.py` | versi ringan untuk situs, lengkap dengan cahayanya |
+| `tangan.py`, `kemas_tangan.py`, `tempat.py` | tangan bertulang, dan titik sentuh tangan ke wajah dan badan |
 
 ```bash
-pip install numpy scipy scikit-image fast-simplification embreex bpy
-python alat/tokoh/kemas.py raka naya lila tangan   # beberapa menit, tidak perlu kartu grafis
-python alat/tokoh/tempat.py                        # memperbarui titik sentuh tangan ke wajah dan badan
+pip install numpy scipy scikit-image fast-simplification embreex bpy opencv-python pillow
+sh alat/tokoh/bangun.sh            # ketiga peraga, sekitar setengah jam, perlu memori 8 GB dan compiler C
+sh alat/tokoh/bangun.sh naya       # satu peraga saja
 ```
 
-Warna kulit, rambut, kerudung, dan baju tidak ikut dipahat. Semuanya diatur di `js/mesin/orang.js`. Kalau letak lampunya diubah, jalankan `python alat/tokoh/cahaya.py` dan salin dua baris angkanya ke `js/mesin/gambar.js`, supaya tangan dan lengan memakai cahaya yang sama.
+Warna kulit, rambut, dan kerudung diatur di `js/mesin/orang.js`, sedangkan warna baju ada di skrip bajunya. Kalau letak lampunya diubah, jalankan `python alat/tokoh/cahaya.py` dan salin dua baris angkanya ke `js/mesin/gambar.js`, supaya tangan dan lengan memakai cahaya yang sama.
 
 ## Sumber gerak dan batasannya
 

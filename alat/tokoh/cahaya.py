@@ -3,15 +3,16 @@ import bpy, numpy as np, math, warnings
 warnings.filterwarnings('ignore')
 SK = .1                                                             # 1 satuan Blender = 10 cm
 bl = lambda p: (p[0]*SK, -p[2]*SK, p[1]*SK)                          # sumbu model (y ke atas, z ke depan) ke sumbu Blender
-LAMPU = dict(kunci=((-52, 70, 72), 42, 1080., (1., .968, .93)), isi=((80, 22, 62), 62, 165., (.96, .98, 1.)), tepi_kanan=((62, 46, -58), 32, 640., (1., .975, .95)), tepi_kiri=((-66, 30, -48), 32, 380., (.95, .97, 1.)))
+# lampu studio yang sama dengan potret (studio.py): posisi, arah, ukuran, daya, warna
+LAMPU = dict(kunci=((-62, 84, 96), (0, 8, 0), 64, 1120., (1., .965, .925)), isi=((95, 30, 84), (0, 6, 0), 90, 170., (.95, .97, 1.)), tepi1=((-78, 58, -62), (0, 12, 0), 42, 900., (1., .96, .92)), tepi2=((84, 66, -58), (0, 14, 0), 42, 1000., (.95, .97, 1.)), latar=((0, 120, 10), (0, 30, -120), 90, 260., (1., .985, .965)))
 ALBEDO = [(.76, .50, .38), (.56, .52, .49), (.58, .54, .50), (.60, .56, .51), (.46, .44, .40), (.44, .41, .37), (.60, .57, .54), (.42, .39, .35), (.45, .36, .24), (.56, .52, .47), (.52, .48, .42), (.62, .59, .56)]
 def siapkan(sampel=192):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = sampel; s.cycles.max_bounces = 6; s.cycles.diffuse_bounces = 5; s.render.bake.target = 'VERTEX_COLORS'; s.cycles.use_denoising = False
-    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; t = w.node_tree; bg = t.nodes['Background']; g = t.nodes.new('ShaderNodeTexGradient'); c = t.nodes.new('ShaderNodeTexCoord'); m = t.nodes.new('ShaderNodeMapping'); r = t.nodes.new('ShaderNodeValToRGB'); m.inputs['Rotation'].default_value = (0, math.radians(90), 0); m.inputs['Location'].default_value = (.5, 0, 0); m.inputs['Scale'].default_value = (.5, .5, .5)
-    t.links.new(c.outputs['Generated'], m.inputs['Vector']); t.links.new(m.outputs['Vector'], g.inputs['Vector']); t.links.new(g.outputs['Color'], r.inputs['Fac']); t.links.new(r.outputs['Color'], bg.inputs['Color']); r.color_ramp.elements[0].color = (.60, .54, .50, 1); r.color_ramp.elements[1].color = (.92, .95, 1., 1); bg.inputs['Strength'].default_value = .32
-    for n, (p, jari, daya, warna) in LAMPU.items():
-        L = bpy.data.lights.new(n, 'AREA'); L.shape = 'DISK'; L.size = 2*jari*SK; L.energy = daya; L.color = warna; o = bpy.data.objects.new(n, L); s.collection.objects.link(o); o.location = bl(p); from mathutils import Vector; o.rotation_euler = (Vector(bl((0, 10, 0)))-o.location).to_track_quat('-Z', 'Y').to_euler()
-    me = bpy.data.meshes.new('lantai'); me.from_pydata([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [], [(0, 1, 2, 3)]); o = bpy.data.objects.new('lantai', me); s.collection.objects.link(o); o.location = bl((0, -44.4, 0)); me.materials.append(bahan('lantai', (.56, .55, .54)))      # lantai studio memantulkan cahaya dari bawah
+    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.92, .94, 1., 1); bg.inputs['Strength'].default_value = .33
+    from mathutils import Vector
+    for n, (p, ke, uk, daya, warna) in LAMPU.items():
+        L = bpy.data.lights.new(n, 'AREA'); L.shape = 'RECTANGLE'; L.size = L.size_y = uk*SK; L.energy = daya; L.color = warna; o = bpy.data.objects.new(n, L); s.collection.objects.link(o); o.location = bl(p); o.rotation_euler = (Vector(bl(ke))-o.location).to_track_quat('-Z', 'Y').to_euler()
+    n, lantai, blk, r, lb = 24, -32.03, -120, 70, 420; P = [(160, lantai)]+[(blk+r-r*math.sin(a), lantai+r-r*math.cos(a)) for a in np.linspace(0, math.pi/2, n)]+[(blk, 330)]; V = [bl((x, y, z)) for z, y in P for x in (-lb, lb)]; me = bpy.data.meshes.new('latar'); me.from_pydata(V, [], [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(len(P)-1)]); o = bpy.data.objects.new('latar', me); s.collection.objects.link(o); me.materials.append(bahan('latar', (.658, .624, .591)))
     return s
 def bahan(i, warna):
     m = bpy.data.materials.new(f'b{i}'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*warna, 1); b.inputs['Roughness'].default_value = 1.; b.inputs['Specular IOR Level'].default_value = 0.
