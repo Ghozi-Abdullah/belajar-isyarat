@@ -10,10 +10,37 @@
 <link rel="apple-touch-icon" href="assets/img/ikon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website"><meta property="og:title" content="Jemari, belajar bahasa isyarat dari nol"><meta property="og:description" content="Lima jari, lima level. Raka, Naya, dan Lila memandu dari huruf pertama sampai bercakap."><meta property="og:image" content="https://ghozi-abdullah.github.io/belajar-isyarat/assets/img/sampul.jpg"><meta property="og:locale" content="id_ID">
+<link rel="stylesheet" href="assets/css/gaya.css">
 <link rel="preload" href="assets/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/gaya.css">
-<link rel="modulepreload" href="js/utama.js">
+<link rel="modulepreload" href="js/utama.js" fetchpriority="low">
+<link rel="modulepreload" href="js/komponen.js" fetchpriority="low">
+<link rel="modulepreload" href="js/simpan.js" fetchpriority="low">
+<link rel="modulepreload" href="js/soal.js" fetchpriority="low">
+<link rel="modulepreload" href="js/mesin/gambar.js" fetchpriority="low">
+<link rel="modulepreload" href="js/mesin/gerak.js" fetchpriority="low">
+<link rel="modulepreload" href="js/mesin/mat.js" fetchpriority="low">
+<link rel="modulepreload" href="js/mesin/orang.js" fetchpriority="low">
+<link rel="modulepreload" href="js/mesin/panggung.js" fetchpriority="low">
+<link rel="modulepreload" href="js/mesin/tangan.js" fetchpriority="low">
+<link rel="modulepreload" href="js/data/bentuk.js" fetchpriority="low">
+<link rel="modulepreload" href="js/data/huruf.js" fetchpriority="low">
+<link rel="modulepreload" href="js/data/kata.js" fetchpriority="low">
+<link rel="modulepreload" href="js/data/katalog.js" fetchpriority="low">
+<link rel="modulepreload" href="js/data/kurikulum.js" fetchpriority="low">
+<link rel="modulepreload" href="js/data/sibi.js" fetchpriority="low">
+<link rel="modulepreload" href="js/data/tempat.js" fetchpriority="low">
+<link rel="modulepreload" href="js/layar/beranda.js" fetchpriority="low">
+<link rel="modulepreload" href="js/layar/eja.js" fetchpriority="low">
+<link rel="modulepreload" href="js/layar/kamus.js" fetchpriority="low">
+<link rel="modulepreload" href="js/layar/latihan.js" fetchpriority="low">
+<link rel="modulepreload" href="js/layar/pelajaran.js" fetchpriority="low">
+<link rel="modulepreload" href="js/layar/profil.js" fetchpriority="low">
+<link rel="modulepreload" href="js/layar/tentang.js" fetchpriority="low">
+<script>
+// Foto dan berkas 3D peraga pilihan diambil sejak awal, tidak menunggu semua modul selesai dibaca
+try { let n; try { n = JSON.parse(localStorage.getItem('jemari-v1')).atur.tokoh; } catch {} if (!/^(naya|lila)$/.test(n)) n = 'raka'; new Image().src = `assets/img/figur-${n}.webp`; window.__awal = {}; for (const x of ['tangan', n]) (__awal[x] = fetch(`assets/tokoh/${x}.v3.bin`, { priority: 'low' })).catch(() => {}); } catch {}
+</script>
 </head>
 <body>
 <a class="lewati" href="#isi" onclick="document.getElementById('isi').focus();return false">Langsung ke isi</a>

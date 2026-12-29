@@ -127,14 +127,14 @@ function warnai(gaya) {
 
 // pose = { R: {b, q, p}, L: {b, q, p}, kepala: [angguk, toleh, miring], sorot }
 export function susun(pose, gaya) {
-  const nama = TOKOH[gaya.tokoh] ? gaya.tokoh : 'raka', w = warnai({ ...gaya, tokoh: nama }), napas = pose.napas || 0, [an, to, mi] = pose.kepala || [0, 0, 0];
+  const nama = TOKOH[gaya.tokoh] ? gaya.tokoh : 'raka', w = warnai({ ...gaya, tokoh: nama }), goyang = pose.goyang || 0, [an, to, mi] = pose.kepala || [0, 0, 0];
   const qk = qMul(qMul(qAxis([0, 1, 0], to), qAxis([1, 0, 0], an)), qAxis([0, 0, 1], mi)), lengan = [], tangan = [], sk = pose.skala || SKALA;
   for (const [sisi, s] of [['R', -1], ['L', 1]]) {
-    const h = pose[sisi], S = [BAHU[0] * s, BAHU[1] + napas * .14, BAHU[2]], kt = sk * (h.kecil ?? 1), f = rot(h.q, [0, 1, 0]), { E, W } = siku(S, h.p, f, s, h.siku, h.pendek ?? pose.pendek), d1 = norm(sub(E, S)), d2 = norm(sub(W, E)); let b = cross(d1, d2); const l = len(b); b = l > .02 ? mul(b, 1 / l) : norm(cross(d1, [0, 0, 1]));
+    const h = pose[sisi], S = [BAHU[0] * s, BAHU[1], BAHU[2]], kt = sk * (h.kecil ?? 1), f = rot(h.q, [0, 1, 0]), { E, W } = siku(S, h.p, f, s, h.siku, h.pendek ?? pose.pendek), d1 = norm(sub(E, S)), d2 = norm(sub(W, E)); let b = cross(d1, d2); const l = len(b); b = l > .02 ? mul(b, 1 / l) : norm(cross(d1, [0, 0, 1]));
     lengan.push({ A: mad(S, d1, -1.8), E, B: mad(W, d2, -1.0 * kt), bidang: b, sisi: s, tekuk: Math.min(1, l * 1.1 + (dot(d1, d2) < 0 ? .3 : 0)) });
     const a = rot(balik(h.q), d2), R = rangka(h.b), so = pose.sorot && pose.sorot[sisi];
     tangan.push({ tulang: tulangTangan(R, [a[0] * -s, a[1], a[2]]), R: qMat3(h.q), T: W, S: [-s * kt, kt, kt], ujung: so ? new Float32Array(UJUNG.flatMap((u, i) => (so.includes(i) ? u : w.redup))) : null });
   }
   const tk = TOKOH[nama];
-  return { tokoh: nama, ...w, jari: !!gaya.jari, maju: tk.kepala === 'kerudung' ? .5 : 3.4, ujung: new Float32Array(UJUNG.flat()), kepala: qMat3(qk), poros: LEHER, geserKepala: [0, napas * .16, 0], geserBadan: [0, napas * .10, 0], lentur: LENTUR[tk.kepala], ayun: tk.panjang ? [napas * 1.5, napas * .7] : [0, 0], kotak: KOTAK_MUKA, bola: [MATA.x, MATA.y], lirik: pose.lirik || [0, 0], lengan, tangan };
+  return { tokoh: nama, ...w, jari: !!gaya.jari, maju: tk.kepala === 'kerudung' ? .5 : 3.4, ujung: new Float32Array(UJUNG.flat()), kepala: qMat3(qk), poros: LEHER, geserKepala: [0, 0, 0], geserBadan: [0, 0, 0], lentur: LENTUR[tk.kepala], ayun: tk.panjang ? [goyang * 1.3, goyang * .6] : [0, 0], kotak: KOTAK_MUKA, bola: [MATA.x, MATA.y], lirik: pose.lirik || [0, 0], lengan, tangan };
 }

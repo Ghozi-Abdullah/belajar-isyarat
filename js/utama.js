@@ -1,7 +1,7 @@
 // Titik masuk: menu, perutean lewat hash, dan pergantian layar.
 import { h, ikon, lambang } from './komponen.js';
 import { D, beruntun, saatBerubah } from './simpan.js';
-import { aturGaya } from './mesin/panggung.js';
+import { aturGaya, siapkan } from './mesin/panggung.js';
 import { beranda } from './layar/beranda.js';
 import { pelajaran } from './layar/pelajaran.js';
 import { kamus } from './layar/kamus.js';
@@ -38,4 +38,7 @@ function arahkan() {
   const vt = document.startViewTransition(ganti); vt.ready.catch(() => {}); vt.finished.catch(() => {}).finally(fokus);
 }
 addEventListener('hashchange', arahkan); arahkan();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Penyimpanan untuk dibuka tanpa sinyal disiapkan sesudah peraga tampil, supaya tidak berebut jaringan
+if ('serviceWorker' in navigator && location.protocol === 'https:') siapkan().then(() => setTimeout(async () => {
+  try { await navigator.serviceWorker.register('sw.js'); (await navigator.serviceWorker.ready).active?.postMessage({ simpan: performance.getEntriesByType('resource').map((e) => e.name) }); } catch { /* tetap jalan tanpa simpanan */ }
+}, 1200));

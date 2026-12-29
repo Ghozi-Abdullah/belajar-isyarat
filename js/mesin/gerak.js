@@ -97,7 +97,7 @@ export class Gerak {
   pose(t) {
     t = Math.max(0, Math.min(this.lama - 1e-4, t));
     const seg = this.cariSeg(t), u = Math.max(0, Math.min(1, (t - seg.t0) / Math.max(1e-4, seg.t1 - seg.t0))), w = halus(u);
-    return { R: this.tangan(seg, u, 'R'), L: this.tangan(seg, u, 'L'), kepala: mix(seg.a.kepala, seg.b.kepala, w), muka: campurMuka(seg.a.muka, seg.b.muka, halus(Math.min(1, u * 1.4))), langkah: seg.langkah, bergerak: !seg.diam };
+    return { R: this.tangan(seg, u, 'R'), L: this.tangan(seg, u, 'L'), kepala: mix(seg.a.kepala, seg.b.kepala, w), muka: mukaPada(seg.a.muka, seg.b.muka, u), langkah: seg.langkah, bergerak: !seg.diam };
   }
   // Titik yang dilacak untuk jejak dan panah arah
   lacak(t, sisi) {
@@ -131,6 +131,8 @@ export class Gerak {
     return cam;
   }
 }
+// Ekspresi berganti dalam enam tahap: cukup halus di mata, dan gambar mukanya bisa dipakai lagi pada putaran berikutnya
+const mukaPada = (a, b, u) => { const q = Math.round(halus(Math.min(1, u * 1.4)) * 6) / 6; return a === b || q === 0 ? a : q === 1 ? b : campurMuka(a, b, q); };
 const putarDekat = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 
 // ---------- Pembantu untuk menulis gerakan berulang ----------

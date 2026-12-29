@@ -65,6 +65,17 @@ export function m4(a, b) {
   for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
   return o;
 }
+/** Kebalikan matriks 4x4 (kolom-mayor) */
+export function balik4(m) {
+  const o = new Array(16), s = []; const [a, b, c, d, e, f, g, h, i, j, k, l, n, p, q, r] = m;
+  s[0] = a * f - b * e; s[1] = a * g - c * e; s[2] = a * h - d * e; s[3] = b * g - c * f; s[4] = b * h - d * f; s[5] = c * h - d * g; s[6] = i * p - j * n; s[7] = i * q - k * n; s[8] = i * r - l * n; s[9] = j * q - k * p; s[10] = j * r - l * p; s[11] = k * r - l * q;
+  const x = 1 / (s[0] * s[11] - s[1] * s[10] + s[2] * s[9] + s[3] * s[8] - s[4] * s[7] + s[5] * s[6]);
+  o[0] = (f * s[11] - g * s[10] + h * s[9]) * x; o[1] = (c * s[10] - b * s[11] - d * s[9]) * x; o[2] = (p * s[5] - q * s[4] + r * s[3]) * x; o[3] = (k * s[4] - j * s[5] - l * s[3]) * x;
+  o[4] = (g * s[8] - e * s[11] - h * s[7]) * x; o[5] = (a * s[11] - c * s[8] + d * s[7]) * x; o[6] = (q * s[2] - n * s[5] - r * s[1]) * x; o[7] = (i * s[5] - k * s[2] + l * s[1]) * x;
+  o[8] = (e * s[10] - f * s[8] + h * s[6]) * x; o[9] = (b * s[8] - a * s[10] - d * s[6]) * x; o[10] = (n * s[4] - p * s[2] + r * s[0]) * x; o[11] = (j * s[2] - i * s[4] - l * s[0]) * x;
+  o[12] = (f * s[7] - e * s[9] - g * s[6]) * x; o[13] = (a * s[9] - b * s[7] + c * s[6]) * x; o[14] = (p * s[1] - n * s[3] - q * s[0]) * x; o[15] = (i * s[3] - j * s[1] + k * s[0]) * x;
+  return o;
+}
 export const m4v = (m, v) => {
   const w = m[3] * v[0] + m[7] * v[1] + m[11] * v[2] + m[15];
   return [(m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12]) / w, (m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13]) / w, w];

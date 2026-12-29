@@ -3,7 +3,7 @@ Pakai: python3 atlas.py tokoh"""
 import sys, os, time, pickle, math, ctypes, json, gzip, numpy as np, scipy.ndimage as ndi, scipy.sparse as sp, fast_simplification as fs
 from scipy.spatial import cKDTree
 sys.argv = [sys.argv[0], sys.argv[1]]; from pathlib import Path
-siapa = sys.argv[1]; ATLAS = int(os.environ.get('ATLAS', 2048)); SITUS = Path(__file__).resolve().parents[2]; OUT = Path(os.environ.get('KELUARAN') or SITUS/'assets'/'tokoh'); OUT.mkdir(parents=True, exist_ok=True)
+siapa = sys.argv[1]; ATLAS = int(os.environ.get('ATLAS', 2048)); SITUS = Path(__file__).resolve().parents[2]; OUT = Path(os.environ.get('KELUARAN') or Path(__file__).resolve().parent/'simpan'/'utuh'); OUT.mkdir(parents=True, exist_ok=True)
 exec(open('ringan.py').read().split('# ---------- langkah 2')[0].split('import cahaya as ch')[1].join(['import cahaya as ch', '']))
 R = pickle.load(open(f'simpan/{siapa}_ringan.pkl', 'rb')); M = {m['nama']: m for m in pickle.load(open(f'simpan/{siapa}_sedang.pkl', 'rb'))}; H = {h['nama']: h for h in muat_halus()[0]}; hias = [h for h in H.values() if HIAS(h)]
 K9 = np.array([[float(v) for v in l.split()] for l in open('lampu.txt')]).reshape(2, 9, 3).sum(0) if os.path.exists('lampu.txt') else None

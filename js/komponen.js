@@ -1,5 +1,5 @@
 // Pembantu kecil untuk membuat elemen, ikon, dan panggung lengkap dengan tombolnya.
-import { Panggung, siapkan, gagal, gaya, aturGaya, fotoPeraga, warnaBawaan } from './mesin/panggung.js';
+import { Panggung, siapkan, gagal, gaya, aturGaya, fotoPeraga, fotoTersimpan, warnaBawaan } from './mesin/panggung.js';
 import { aturLain, D } from './simpan.js';
 
 export function h(tag, sifat = {}, ...anak) {
@@ -42,7 +42,7 @@ export function panggungUI(isyarat, { label = '', kendali = true, geser = true, 
     bilah.append(tk('main', 'jeda', 'Jeda', () => (p.main ? p.jeda() : p.putar())), tk('lambat', '0,5×', 'Putar lambat', () => { const l = p.kecepatan === 1; p.kecepatan = l ? 0.5 : 1; b.lambat.setAttribute('aria-pressed', l); }, { 'aria-pressed': String(p.kecepatan !== 1) }));
     if (langkahan) bilah.append(tk('sebelum', 'kiri', 'Langkah sebelumnya', () => p.keLangkah(Math.max(0, langkahKini() - 1))), tk('sesudah', 'kanan', 'Langkah berikutnya', () => p.keLangkah((langkahKini() + 1) % p.gerak.langkah.length)));
     bilah.append(tk('cermin', 'cermin', 'Balik kiri dan kanan', () => { aturLain({ kidal: !D().atur.kidal }); b.cermin.setAttribute('aria-pressed', D().atur.kidal); }, { 'aria-pressed': String(!!gaya.kidal) }));
-    el.append(bilah); if (b.sebelum && isyarat) b.sebelum.hidden = b.sesudah.hidden = isyarat.langkah.length < 2;
+    el.append(bilah); if (b.sebelum && isyarat) b.sebelum.hidden = b.sesudah.hidden = isyarat.langkah.length < 2; if (isyarat) p.kabari(true);      // tombolnya mengikuti keadaan awal, misalnya peraga yang mulai dalam keadaan diam
   }
   const langkahKini = () => (p.satuLangkah >= 0 ? p.satuLangkah : Math.max(0, p.gerak.langkahPada(p.t)));
   siapkan().then((ok) => { if (ok) memuat.remove(); else memuat.textContent = gagal === 'jaringan' ? 'Peraga belum bisa diambil. Periksa sambungan internetmu, lalu muat ulang halaman ini.' : 'Perangkat ini belum mendukung animasi 3D. Penjelasan langkahnya tetap bisa kamu ikuti.'; });
@@ -53,7 +53,7 @@ export function panggungUI(isyarat, { label = '', kendali = true, geser = true, 
 // Foto figur seorang peraga. Berkas siap pakai dulu, lalu diganti foto baru bila warnanya sudah diubah pengguna.
 export function fotoFigur(n) {
   const asli = `assets/img/figur-${n}.webp`, el = h('img', { src: asli, alt: '', width: 400, height: 600, fetchpriority: 'low', decoding: 'async' }); let ke = 0;
-  const segarkan = async () => { const k = ++ke; if (warnaBawaan(n)) { if (el.getAttribute('src') !== asli) el.src = asli; return; } const u = await fotoPeraga(n); if (u && k === ke) el.src = u; };
+  const segarkan = async () => { const k = ++ke; if (warnaBawaan(n)) { if (el.getAttribute('src') !== asli) el.src = asli; return; } const u = fotoTersimpan(n) || await fotoPeraga(n); if (u && k === ke) el.src = u; };
   segarkan(); return { el, segarkan };
 }
 // Mengganti peraga. Kalau berkasnya gagal diambil, kembali ke peraga sebelumnya.

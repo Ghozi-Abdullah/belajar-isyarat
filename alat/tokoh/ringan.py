@@ -4,7 +4,7 @@ import sys, os, time, pickle, math, ctypes, json, gzip, numpy as np
 import fast_simplification as fs, scipy.sparse as sp, scipy.ndimage as ndi
 from scipy.spatial import cKDTree
 from pathlib import Path
-siapa = sys.argv[1]; ATLAS = int(os.environ.get('ATLAS', 2048)); SAMPEL = int(os.environ.get('SAMPEL', 48)); ULANG = os.environ.get('ULANG', ''); OUT = Path(os.environ.get('KELUARAN') or Path(__file__).resolve().parents[2]/'assets'/'tokoh'); OUT.mkdir(parents=True, exist_ok=True)
+siapa = sys.argv[1]; ATLAS = int(os.environ.get('ATLAS', 2048)); SAMPEL = int(os.environ.get('SAMPEL', 48)); ULANG = os.environ.get('ULANG', ''); OUT = Path(os.environ.get('KELUARAN') or Path(__file__).resolve().parent/'simpan'/'utuh'); OUT.mkdir(parents=True, exist_ok=True)
 import cahaya as ch, wajah as wj, studio as st
 from untai import Sinar
 from pahat import Kisi, elips

@@ -1,8 +1,8 @@
-"""Mengemas jaring tangan bertulang menjadi assets/tokoh/tangan.bin. Pakai: python kemas_tangan.py"""
+"""Mengemas jaring tangan bertulang menjadi simpan/utuh/tangan.bin, sebelum diringankan padatkan.mjs. Pakai: python kemas_tangan.py"""
 from pahat import *
 import tangan, json, gzip, os
 from pathlib import Path
-OUT = Path(os.environ.get('KELUARAN') or Path(__file__).resolve().parents[2]/'assets'/'tokoh'); OUT.mkdir(parents=True, exist_ok=True)
+OUT = Path(os.environ.get('KELUARAN') or Path(__file__).resolve().parent/'simpan'/'utuh'); OUT.mkdir(parents=True, exist_ok=True)
 def urut(T, nv):
     """Urutkan segitiga menurut simpul terkecil supaya berkas lebih mudah dimampatkan, dan nomori ulang simpul menurut pemakaian"""
     peta = np.full(nv, -1); k = 0; T = T[np.argsort(T.min(1), kind='stable')]
